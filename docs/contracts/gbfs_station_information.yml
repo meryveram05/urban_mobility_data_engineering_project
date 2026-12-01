@@ -1,0 +1,890 @@
+# ============================================================
+# Urban Mobility Intelligence
+# GBFS Station Information Data Contract
+# ============================================================
+
+contract:
+  name: gbfs_station_information
+  version: "1.0.0"
+  status: draft
+  last_updated: "2026-12-01"
+  contract_type: source_data_contract
+  domain: urban_mobility
+
+  description: >
+    Contrato de datos para la información descriptiva
+    de las estaciones de Divvy obtenida mediante GBFS.
+    Define la estructura de origen, la estrategia de ingesta,
+    la trazabilidad y los controles de calidad candidatos.
+
+# ============================================================
+# 1. FUENTE DE DATOS
+# ============================================================
+
+source:
+  provider: Divvy
+  dataset: station_information
+  source_type: api
+
+  discovery_url: "https://gbfs.lyft.com/gbfs/1.1/chi/gbfs.json"
+
+  feed_name: station_information
+
+  observed_gbfs_version: "1.1"
+
+  distribution_format: json
+  content_format: json
+
+  expected_frequency: daily
+  frequency_status: proposed
+
+  observed_ttl_seconds: 60
+
+  grain: one_station_per_capture
+
+  business_key:
+    - station_id
+
+  snapshot_key:
+    - station_id
+    - capture_id
+
+  records_path: data.stations
+
+# ============================================================
+# 2. EVIDENCIAS DEL PROFILING
+# ============================================================
+
+profiling_evidence:
+
+  reference_capture_id: "20261201T043026Z_fc215b45945f4b8abf9307f7fc4a9714"
+
+  reference_notebook: notebooks/02_profiling/02_profile_gbfs.ipynb
+
+  captured_at_utc: "2026-12-01T04:30:26.753905+00:00"
+
+  source_last_updated_epoch: 1796099360
+
+  source_last_updated_utc: "2026-12-01T04:29:20+00:00"
+
+  source_size_bytes: 1137058
+
+  source_sha256: "59ff215f88f86174c4e5f3d74b2782d374aeee2b0187219fcd70d59cb028b765"
+
+  total_rows: 2084
+  source_column_count: 16
+
+  fields_with_partial_presence: 4
+  fields_with_explicit_nulls: 0
+  nested_fields: 3
+
+  identifiers:
+    station_id:
+      usable_count: 2084
+      distinct_count: 2084
+      duplicate_count: 0
+
+    external_id:
+      usable_count: 2084
+      distinct_count: 2084
+      duplicate_count: 0
+
+    short_name:
+      usable_count: 1183
+      distinct_count: 1183
+      missing_count: 901
+      duplicate_count: 0
+
+  station_types:
+    classic:
+      station_count: 1183
+      with_short_name: 1183
+      with_rental_methods: 1183
+      with_address: 0
+      with_region_id: 28
+      with_kiosk: 809
+
+    lightweight:
+      station_count: 901
+      with_short_name: 0
+      with_rental_methods: 0
+      with_address: 901
+      with_region_id: 0
+      with_kiosk: 0
+
+  geographic_quality:
+    missing_coordinate_count: 0
+    non_finite_coordinate_count: 0
+    outside_global_range_count: 0
+    outside_local_range_count: 0
+
+  capacity_quality:
+    null_capacity_count: 0
+    negative_capacity_count: 0
+    zero_capacity_count: 0
+    total_reported_capacity: 22672
+
+  capacity_distribution:
+    classic:
+      minimum: 4
+      maximum: 72
+      average: 15.68
+      p50: 15
+      p95: 31
+      p99: 47
+      total: 18549
+
+    lightweight:
+      minimum: 1
+      maximum: 120
+      average: 4.58
+      p50: 2
+      p95: 10
+      p99: 120
+      total: 4123
+
+  nested_structures:
+    rental_uris:
+      present_count: 2084
+      observed_keys:
+        - android
+        - ios
+
+    rental_methods:
+      present_count: 1183
+      missing_count: 901
+      observed_values:
+        - KEY
+        - CREDITCARD
+        - TRANSITCARD
+
+    eightd_station_services:
+      present_count: 2084
+      empty_count: 2084
+      non_empty_count: 0
+      element_schema_confirmed: false
+
+# ============================================================
+# 3. ESTRATEGIA DE INGESTA
+# ============================================================
+
+ingestion:
+
+  mode: batch
+
+  strategy: periodic_snapshot
+
+  implementation_status: pending
+
+  raw_preservation:
+    preserve_original_bytes: true
+    preserve_original_json: true
+    preserve_manifest: true
+    calculate_sha256: true
+    overwrite_existing_capture: false
+
+  endpoint_resolution:
+    strategy: gbfs_discovery
+    feed_name: station_information
+    resolve_endpoint_dynamically: true
+
+  json:
+    encoding: utf-8
+
+    required_root_fields:
+      - data
+      - last_updated
+      - ttl
+      - version
+
+    records_path: data.stations
+
+    preserve_missing_optional_fields: true
+    preserve_explicit_nulls: true
+    preserve_nested_structures: true
+
+  schema_evolution:
+    detect_new_fields: true
+    detect_missing_fields: true
+    detect_type_changes: true
+
+    unexpected_field_action: WARN
+    preserve_unexpected_fields_in_raw: true
+
+    automatic_contract_update: false
+
+  structural_checks:
+    - successful_http_response
+    - valid_json_document
+    - valid_root_structure
+    - valid_station_collection
+    - valid_capture_manifest
+    - checksum_validation
+
+  structural_failure_action: FAIL
+
+# ============================================================
+# 4. CONTRATO DE ESQUEMA
+# ============================================================
+
+schema:
+
+  columns:
+
+    - name: station_id
+      source_type: string
+      bronze_type: STRING
+      silver_type: STRING
+      observed_presence_pct: 100
+      nullable: false
+      description: Identificador de negocio candidato de GBFS.
+
+    - name: name
+      source_type: string
+      bronze_type: STRING
+      silver_type: STRING
+      observed_presence_pct: 100
+      nullable: false
+      description: Nombre descriptivo de la estacion.
+
+    - name: short_name
+      source_type: string
+      bronze_type: STRING
+      silver_type: STRING
+      observed_presence_pct: 56.7658
+      nullable: true
+      description: Codigo alternativo candidato para relacionar Divvy y GBFS.
+
+    - name: external_id
+      source_type: string
+      bronze_type: STRING
+      silver_type: STRING
+      observed_presence_pct: 100
+      nullable: true
+      description: Identificador externo alternativo.
+
+    - name: station_type
+      source_type: string
+      bronze_type: STRING
+      silver_type: STRING
+      observed_presence_pct: 100
+      nullable: true
+      description: Categoria de infraestructura reportada.
+
+    - name: address
+      source_type: string
+      bronze_type: STRING
+      silver_type: STRING
+      observed_presence_pct: 43.2342
+      nullable: true
+      description: Direccion descriptiva de la estacion.
+
+    - name: region_id
+      source_type: string
+      bronze_type: STRING
+      silver_type: STRING
+      observed_presence_pct: 1.3436
+      nullable: true
+      description: Identificador regional reportado.
+
+    - name: lat
+      source_type: number
+      bronze_type: DOUBLE
+      silver_type: DOUBLE
+      observed_presence_pct: 100
+      nullable: false
+      description: Latitud geografica reportada.
+
+    - name: lon
+      source_type: number
+      bronze_type: DOUBLE
+      silver_type: DOUBLE
+      observed_presence_pct: 100
+      nullable: false
+      description: Longitud geografica reportada.
+
+    - name: capacity
+      source_type: integer
+      bronze_type: BIGINT
+      silver_type: BIGINT
+      observed_presence_pct: 100
+      nullable: true
+      description: Capacidad reportada por el proveedor.
+
+    - name: has_kiosk
+      source_type: boolean
+      bronze_type: BOOLEAN
+      silver_type: BOOLEAN
+      observed_presence_pct: 100
+      nullable: true
+      description: Indicador de presencia de quiosco.
+
+    - name: electric_bike_surcharge_waiver
+      source_type: boolean
+      bronze_type: BOOLEAN
+      silver_type: BOOLEAN
+      observed_presence_pct: 100
+      nullable: true
+      description: Indicador de exoneracion de recargo electrico.
+
+    - name: eightd_has_key_dispenser
+      source_type: boolean
+      bronze_type: BOOLEAN
+      silver_type: BOOLEAN
+      observed_presence_pct: 100
+      nullable: true
+      description: Indicador de dispensador de llaves.
+
+    - name: rental_uris
+      source_type: object
+      bronze_type: "STRUCT<android: STRING, ios: STRING>"
+      silver_type: "STRUCT<android: STRING, ios: STRING>"
+      observed_presence_pct: 100
+      nullable: true
+      description: Enlaces de alquiler para aplicaciones moviles.
+
+    - name: rental_methods
+      source_type: array
+      bronze_type: "ARRAY<STRING>"
+      silver_type: "ARRAY<STRING>"
+      observed_presence_pct: 56.7658
+      nullable: true
+      description: Metodos de alquiler reportados.
+
+    - name: eightd_station_services
+      source_type: array
+      bronze_type: STRING
+      silver_type: STRING
+      observed_presence_pct: 100
+      nullable: true
+      representation: serialized_json
+      description: >
+        Servicios adicionales conservados como JSON serializado
+        mientras no se confirme el esquema de sus elementos.
+
+# ============================================================
+# 5. METADATA TECNICA
+# ============================================================
+
+metadata:
+
+  status: proposed
+
+  columns:
+
+    - name: capture_id
+      type: STRING
+      nullable: false
+      description: Identificador de la captura GBFS.
+
+    - name: captured_at_utc
+      type: TIMESTAMP
+      nullable: false
+      description: Instante de obtencion del feed en UTC.
+
+    - name: source_last_updated_at
+      type: TIMESTAMP
+      nullable: false
+      description: Instante de actualizacion declarado por el feed.
+
+    - name: source_ttl_seconds
+      type: BIGINT
+      nullable: true
+      description: TTL declarado por el proveedor.
+
+    - name: source_gbfs_version
+      type: STRING
+      nullable: false
+      description: Version GBFS declarada en la respuesta.
+
+    - name: source_feed_name
+      type: STRING
+      nullable: false
+      description: Nombre del feed de origen.
+
+    - name: source_url
+      type: STRING
+      nullable: false
+      description: Endpoint utilizado durante la captura.
+
+    - name: source_file_path
+      type: STRING
+      nullable: false
+      description: Ruta logica del JSON original.
+
+    - name: source_sha256
+      type: STRING
+      nullable: false
+      description: Checksum SHA-256 del archivo original.
+
+    - name: ingestion_run_id
+      type: STRING
+      nullable: false
+      description: Identificador de la ejecucion de ingesta.
+
+    - name: ingested_at_utc
+      type: TIMESTAMP
+      nullable: false
+      description: Instante de procesamiento hacia Bronze.
+
+    - name: contract_version
+      type: STRING
+      nullable: false
+      description: Version del contrato utilizada.
+
+
+# ============================================================
+# 6. COLUMNAS DERIVADAS
+# ============================================================
+
+derived_columns:
+
+  status: proposed
+
+  columns:
+
+    - name: feed_age_seconds
+      type: DOUBLE
+      layer: silver
+      nullable: false
+      source_columns:
+        - captured_at_utc
+        - source_last_updated_at
+      description: >
+        Diferencia en segundos entre la captura
+        y la actualizacion declarada del feed.
+
+    - name: has_short_name
+      type: BOOLEAN
+      layer: silver
+      nullable: false
+      source_columns:
+        - short_name
+      description: Indica si existe un short_name utilizable.
+
+    - name: is_coordinate_valid
+      type: BOOLEAN
+      layer: silver
+      nullable: false
+      source_columns:
+        - lat
+        - lon
+      description: >
+        Indica si las coordenadas estan presentes,
+        son finitas y cumplen los rangos globales.
+
+    - name: is_within_local_range
+      type: BOOLEAN
+      layer: silver
+      nullable: true
+      source_columns:
+        - lat
+        - lon
+      description: >
+        Indica si las coordenadas validas se encuentran
+        dentro del rango geografico exploratorio.
+        No evaluable cuando las coordenadas son invalidas.
+
+    - name: is_capacity_valid
+      type: BOOLEAN
+      layer: silver
+      nullable: false
+      source_columns:
+        - capacity
+      description: >
+        Indica si la capacidad esta presente
+        y es mayor o igual a cero.
+
+
+# ============================================================
+# 7. PARAMETROS CONFIGURABLES
+# ============================================================
+
+parameters:
+
+  domains:
+
+    station_type:
+      observed_values:
+        - classic
+        - lightweight
+      unknown_value_action: WARN
+
+    rental_methods:
+      observed_values:
+        - KEY
+        - CREDITCARD
+        - TRANSITCARD
+
+  geographic_ranges:
+
+    global:
+      latitude:
+        min: -90
+        max: 90
+
+      longitude:
+        min: -180
+        max: 180
+
+    exploratory_local:
+      latitude:
+        min: 41
+        max: 43
+
+      longitude:
+        min: -89
+        max: -87
+
+      status: exploratory
+
+  capacity:
+
+    minimum: 0
+
+    maximum: null
+
+    zero_capacity_action: MONITOR
+
+    maximum_limit_defined: false
+
+  conditional_presence:
+
+    classic:
+      expected_fields:
+        - short_name
+        - rental_methods
+
+    lightweight:
+      expected_fields:
+        - address
+
+    status: exploratory
+
+
+# ============================================================
+# 8. REGLAS DE DATA QUALITY
+# ============================================================
+
+data_quality:
+
+  status: proposed
+
+  implementation_status: pending
+
+  actions:
+
+    FAIL:
+      description: Detener el procesamiento afectado.
+
+    QUARANTINE:
+      description: Separar registros que incumplen reglas criticas.
+
+    WARN:
+      description: Conservar registros y generar advertencias.
+
+    MONITOR:
+      description: Registrar metricas sin rechazar registros.
+
+  rules:
+
+    # --------------------------------------------------------
+    # IDENTIFICADORES
+    # --------------------------------------------------------
+
+    - id: GBFS-SI-DQ-001
+      name: station_id_required
+      category: completeness
+      layer: silver
+      scope: record
+      columns:
+        - station_id
+      expectation: not_null_and_not_blank
+      action: QUARANTINE
+      description: El identificador debe estar presente y ser utilizable.
+
+    - id: GBFS-SI-DQ-002
+      name: station_id_unique_per_capture
+      category: uniqueness
+      layer: bronze
+      scope: capture
+      columns:
+        - capture_id
+        - station_id
+      expectation: unique_combination_for_usable_station_ids
+      action: FAIL
+      description: >
+        No deben existir station_id utilizables duplicados
+        dentro de una misma captura.
+
+    - id: GBFS-SI-DQ-003
+      name: external_id_quality
+      category: uniqueness
+      layer: silver
+      scope: capture
+      columns:
+        - capture_id
+        - external_id
+      expectation: usable_and_unique_within_capture
+      action: WARN
+      description: >
+        Monitorear completitud y unicidad
+        del identificador externo.
+
+    - id: GBFS-SI-DQ-004
+      name: short_name_unique_when_present
+      category: uniqueness
+      layer: silver
+      scope: capture
+      columns:
+        - capture_id
+        - short_name
+      expectation: unique_among_usable_values
+      action: WARN
+      description: >
+        Los valores utilizables de short_name
+        deben ser unicos dentro de la captura.
+
+    # --------------------------------------------------------
+    # ATRIBUTOS DESCRIPTIVOS
+    # --------------------------------------------------------
+
+    - id: GBFS-SI-DQ-005
+      name: station_name_required
+      category: completeness
+      layer: silver
+      scope: record
+      columns:
+        - name
+      expectation: not_null_and_not_blank
+      action: QUARANTINE
+      description: El nombre descriptivo debe ser utilizable.
+
+    - id: GBFS-SI-DQ-006
+      name: station_type_domain
+      category: validity
+      layer: silver
+      scope: record
+      columns:
+        - station_type
+      expectation: present_and_in_observed_domain
+      parameter_ref: parameters.domains.station_type.observed_values
+      action: WARN
+      description: Detectar categorias ausentes o no observadas.
+
+    - id: GBFS-SI-DQ-007
+      name: classic_conditional_presence
+      category: conditional_completeness
+      layer: silver
+      scope: record
+      columns:
+        - station_type
+        - short_name
+        - rental_methods
+      expectation: classic_has_usable_short_name_and_non_empty_rental_methods
+      parameter_ref: parameters.conditional_presence.classic
+      action: WARN
+      description: >
+        Monitorear la presencia de atributos
+        caracteristicos de estaciones classic.
+
+    - id: GBFS-SI-DQ-008
+      name: lightweight_conditional_presence
+      category: conditional_completeness
+      layer: silver
+      scope: record
+      columns:
+        - station_type
+        - address
+      expectation: lightweight_has_usable_address
+      parameter_ref: parameters.conditional_presence.lightweight
+      action: WARN
+      description: >
+        Monitorear la presencia de direccion
+        en estaciones lightweight.
+
+    # --------------------------------------------------------
+    # CALIDAD GEOGRAFICA
+    # --------------------------------------------------------
+
+    - id: GBFS-SI-DQ-009
+      name: coordinates_required
+      category: completeness
+      layer: silver
+      scope: record
+      columns:
+        - lat
+        - lon
+      expectation: both_coordinates_present
+      action: QUARANTINE
+      description: Ambas coordenadas deben estar presentes.
+
+    - id: GBFS-SI-DQ-010
+      name: coordinates_global_validity
+      category: validity
+      layer: silver
+      scope: record
+      columns:
+        - lat
+        - lon
+      expectation: finite_coordinates_within_global_ranges
+      parameter_ref: parameters.geographic_ranges.global
+      action: QUARANTINE
+      description: >
+        Las coordenadas presentes deben ser finitas
+        y respetar los rangos geograficos globales.
+
+    - id: GBFS-SI-DQ-011
+      name: coordinates_local_range
+      category: consistency
+      layer: silver
+      scope: record
+      columns:
+        - lat
+        - lon
+      expectation: valid_coordinates_within_exploratory_range
+      parameter_ref: parameters.geographic_ranges.exploratory_local
+      action: WARN
+      description: >
+        Detectar coordenadas globalmente validas
+        fuera del rango local exploratorio.
+
+    # --------------------------------------------------------
+    # CAPACIDAD
+    # --------------------------------------------------------
+
+    - id: GBFS-SI-DQ-012
+      name: capacity_validity
+      category: validity
+      layer: silver
+      scope: record
+      columns:
+        - capacity
+      expectation: present_and_non_negative
+      parameter_ref: parameters.capacity.minimum
+      action: WARN
+      description: >
+        Detectar capacidades ausentes
+        o inferiores a cero.
+
+    - id: GBFS-SI-DQ-013
+      name: capacity_distribution
+      category: distribution
+      layer: silver
+      scope: capture
+      columns:
+        - station_type
+        - capacity
+      expectation: monitor_capacity_distribution_by_station_type
+      parameter_ref: parameters.capacity
+      action: MONITOR
+      description: >
+        Monitorear valores cero, extremos, percentiles
+        y distribucion de capacidad por categoria.
+
+
+# ============================================================
+# 9. AUDITORIA Y OBSERVABILIDAD
+# ============================================================
+
+audit:
+
+  status: proposed
+
+  quarantine:
+
+    enabled: true
+
+    implementation_status: pending
+
+    preserve_original_record: true
+
+    preserve_capture_id: true
+
+    preserve_all_failed_rule_ids: true
+
+    preserve_source_file_path: true
+
+    preserve_contract_version: true
+
+  fields:
+
+    - ingestion_run_id
+    - capture_id
+    - contract_version
+    - rule_id
+    - rule_name
+    - action
+    - evaluation_status
+    - evaluated_at_utc
+    - source_file_path
+    - source_sha256
+
+  metrics:
+
+    - source_record_count
+    - bronze_record_count
+    - silver_valid_record_count
+    - quarantined_record_count
+    - warning_record_count
+    - evaluated_rule_count
+    - failed_rule_count
+    - rule_violation_count
+    - duplicate_station_id_count
+    - source_field_count
+    - unexpected_field_count
+    - schema_drift_detected
+    - feed_age_seconds
+    - station_count_by_type
+    - total_reported_capacity_by_type
+    - capacity_zero_count_by_type
+    - capacity_min_by_type
+    - capacity_max_by_type
+    - capacity_p50_by_type
+    - capacity_p95_by_type
+    - capacity_p99_by_type
+
+
+# ============================================================
+# 10. LIMITACIONES Y DECISIONES PENDIENTES
+# ============================================================
+
+limitations:
+
+  - La evidencia corresponde a una unica captura exploratoria.
+
+  - La estabilidad historica de station_id no ha sido validada.
+
+  - La frecuencia diaria de captura constituye una propuesta.
+
+  - El TTL no representa un SLA de frescura individual.
+
+  - Los dominios observados no constituyen restricciones
+    oficiales confirmadas del proveedor.
+
+  - Las reglas de presencia condicional requieren
+    validacion mediante multiples capturas.
+
+  - El rango geografico local es exploratorio.
+
+  - La validez geografica no garantiza exactitud espacial.
+
+  - La capacidad reportada no representa necesariamente
+    una cantidad de anclajes fisicos.
+
+  - No se ha definido un limite maximo de capacidad.
+
+  - No se conoce el esquema de los elementos
+    de eightd_station_services.
+
+  - La correspondencia de short_name con Divvy
+    no demuestra vigencia historica.
+
+  - La estrategia definitiva de SCD Type 2
+    permanece pendiente de implementacion.
+
+  - Las reglas de calidad todavia no han sido ejecutadas
+    como controles productivos.
+
+  - La validacion estructural del contrato no equivale
+    a la validacion de los datos.

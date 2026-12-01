@@ -1,0 +1,630 @@
+
+# ============================================================
+# URBAN MOBILITY INTELLIGENCE
+# Contrato interno de datos - Divvy Trip History
+# ============================================================
+
+contract:
+  name: divvy_trip_history
+  version: "1.0.0"
+  status: draft
+  last_updated: "2026-11-30"
+  contract_type: internal_consumer
+  domain: urban_mobility
+  description: >
+    Contrato interno de consumo de datos para los viajes
+    históricos del sistema de bicicletas compartidas Divvy.
+
+# ============================================================
+# 1. FUENTE DE DATOS
+# ============================================================
+
+source:
+  provider: Divvy
+  dataset: trip_history
+  source_type: public_file
+  base_url: "https://divvy-tripdata.s3.amazonaws.com"
+  distribution_format: zip
+  content_format: csv
+  expected_frequency: monthly
+  filename_pattern: "{source_period}-divvy-tripdata.zip"
+  expected_csv_pattern: "{source_period}-divvy-tripdata.csv"
+  period_format: YYYYMM
+  grain: one_row_per_trip
+
+  business_key:
+    columns:
+      - ride_id
+    status: candidate
+    validated_scope: pilot_period
+    cross_period_validation: pending
+
+# ============================================================
+# 2. EVIDENCIAS DEL PROFILING
+# ============================================================
+
+profiling_evidence:
+  reference_period: "202610"
+  reference_notebook: notebooks/02_profiling/01_profile_divvy.ipynb
+
+  total_rows: 768705
+  source_column_count: 13
+
+  distinct_ride_ids: 768705
+  null_ride_ids: 0
+  duplicate_ride_ids: 0
+  business_duplicate_groups: 0
+
+  null_start_station_id: 157299
+  null_end_station_id: 165977
+  missing_end_coordinate_pairs: 438
+
+  type_conversion_failures: 0
+  non_finite_coordinates: 0
+  invalid_global_coordinates: 0
+  outside_exploratory_local_range: 0
+
+  electric_bike_trips: 583954
+  classic_bike_trips: 184751
+  member_trips: 494306
+  casual_trips: 274399
+
+  station_ids_with_multiple_names: 3
+  station_names_with_multiple_ids: 0
+
+  expected_days: 31
+  observed_days: 31
+  missing_days: 0
+
+  trips_ending_after_period: 194
+  potential_dst_ambiguous_trips: 8
+  potential_dst_crossing_trips: 18
+
+  exploratory_duration:
+    calculation_basis: recorded_wall_clock_time
+    min_seconds: 0.096
+    max_seconds: 89998.448
+    avg_seconds: 844.311
+    p01_seconds: 18.765
+    p50_seconds: 534.210
+    p95_seconds: 2154.630
+    p99_seconds: 4430.182
+    short_trip_count: 17467
+    long_trip_count: 430
+    null_duration_count: 0
+    negative_duration_count: 0
+    zero_duration_count: 0
+
+# ============================================================
+# 3. CONTRATO DE INGESTA
+# ============================================================
+
+ingestion:
+  mode: batch
+  strategy: incremental_by_period
+
+  raw_preservation:
+    preserve_original_zip: true
+    preserve_extracted_csv: true
+    checksum_algorithm: sha256
+
+  csv:
+    header: true
+    delimiter: ","
+    expected_column_count: 13
+    bronze_source_type: string
+
+  schema_evolution:
+    automatic_acceptance: false
+    missing_expected_column: fail
+    unexpected_column: fail_and_review
+    unexpected_format: fail_and_review
+
+  structural_checks:
+    - valid_http_response
+    - valid_zip_archive
+    - expected_csv_member
+    - file_integrity
+    - expected_csv_header
+    - expected_columns
+    - csv_parse_integrity
+    - source_metadata
+
+  structural_failure_action: fail
+
+# ============================================================
+# 4. CONTRATO DE ESQUEMA
+# ============================================================
+
+schema:
+  columns:
+
+    - name: ride_id
+      description: Identificador del viaje.
+      bronze_type: string
+      silver_type: string
+      bronze_nullable: true
+      silver_nullable: false
+      business_key_candidate: true
+
+    - name: rideable_type
+      description: Tipo de bicicleta.
+      bronze_type: string
+      silver_type: string
+      bronze_nullable: true
+      silver_nullable: false
+      domain_ref: rideable_type
+
+    - name: started_at
+      description: Fecha y hora registrada de inicio.
+      bronze_type: string
+      silver_name: started_at_local
+      silver_type: timestamp_ntz
+      bronze_nullable: true
+      silver_nullable: false
+
+    - name: ended_at
+      description: Fecha y hora registrada de finalización.
+      bronze_type: string
+      silver_name: ended_at_local
+      silver_type: timestamp_ntz
+      bronze_nullable: true
+      silver_nullable: false
+
+    - name: start_station_name
+      description: Nombre de estación de origen.
+      bronze_type: string
+      silver_type: string
+      bronze_nullable: true
+      silver_nullable: true
+
+    - name: start_station_id
+      description: Identificador de estación de origen.
+      bronze_type: string
+      silver_type: string
+      bronze_nullable: true
+      silver_nullable: true
+
+    - name: end_station_name
+      description: Nombre de estación de destino.
+      bronze_type: string
+      silver_type: string
+      bronze_nullable: true
+      silver_nullable: true
+
+    - name: end_station_id
+      description: Identificador de estación de destino.
+      bronze_type: string
+      silver_type: string
+      bronze_nullable: true
+      silver_nullable: true
+
+    - name: start_lat
+      description: Latitud de origen.
+      bronze_type: string
+      silver_type: double
+      bronze_nullable: true
+      silver_nullable: false
+
+    - name: start_lng
+      description: Longitud de origen.
+      bronze_type: string
+      silver_type: double
+      bronze_nullable: true
+      silver_nullable: false
+
+    - name: end_lat
+      description: Latitud de destino.
+      bronze_type: string
+      silver_type: double
+      bronze_nullable: true
+      silver_nullable: true
+
+    - name: end_lng
+      description: Longitud de destino.
+      bronze_type: string
+      silver_type: double
+      bronze_nullable: true
+      silver_nullable: true
+
+    - name: member_casual
+      description: Categoría de membresía del usuario.
+      bronze_type: string
+      silver_type: string
+      bronze_nullable: true
+      silver_nullable: false
+      domain_ref: member_casual
+
+# ============================================================
+# 5. METADATOS TÉCNICOS
+# ============================================================
+
+metadata:
+  status: proposed
+  columns:
+
+    - name: source_file
+      type: string
+      nullable: false
+      description: Archivo de origen del registro.
+
+    - name: source_period
+      type: string
+      nullable: false
+      description: Periodo de origen en formato YYYYMM.
+
+    - name: ingested_at
+      type: timestamp
+      nullable: false
+      description: Instante de ingesta del registro.
+
+    - name: batch_id
+      type: string
+      nullable: false
+      description: Identificador del lote de procesamiento.
+
+# ============================================================
+# 6. ATRIBUTOS DERIVADOS DE SILVER
+# ============================================================
+
+derived_columns:
+  status: proposed
+  columns:
+
+    - name: started_at_utc
+      type: timestamp
+      nullable: true
+      depends_on:
+        - started_at_local
+      description: Instante UTC de inicio cuando sea resoluble.
+
+    - name: ended_at_utc
+      type: timestamp
+      nullable: true
+      depends_on:
+        - ended_at_local
+      description: Instante UTC de fin cuando sea resoluble.
+
+    - name: duration_seconds
+      type: "decimal(18,6)"
+      nullable: true
+      depends_on:
+        - started_at_utc
+        - ended_at_utc
+      description: Duración física del viaje cuando sea resoluble.
+
+    - name: is_dst_ambiguous
+      type: boolean
+      nullable: true
+      description: Indica una posible ambigüedad por DST.
+
+    - name: is_short_trip
+      type: boolean
+      nullable: true
+      depends_on:
+        - duration_seconds
+      description: Indicador de duración positiva inferior al umbral corto.
+
+    - name: is_long_trip
+      type: boolean
+      nullable: true
+      depends_on:
+        - duration_seconds
+      description: Indicador de duración superior al umbral largo.
+
+# ============================================================
+# 7. PARÁMETROS DEL CONTRATO
+# ============================================================
+
+parameters:
+
+  domains:
+    rideable_type:
+      status: observed
+      values:
+        - electric_bike
+        - classic_bike
+
+    member_casual:
+      status: observed
+      values:
+        - member
+        - casual
+
+  geographic_ranges:
+
+    global:
+      latitude:
+        min: -90
+        max: 90
+      longitude:
+        min: -180
+        max: 180
+
+    local:
+      status: exploratory
+      latitude:
+        min: 41
+        max: 43
+      longitude:
+        min: -89
+        max: -87
+
+  duration:
+    threshold_status: exploratory
+    short_trip_seconds: 60
+    long_trip_seconds: 86400
+
+  temporal:
+    source_timezone: America/Chicago
+    source_timezone_status: unconfirmed
+    normalized_timezone: UTC
+    local_timestamp_type: timestamp_ntz
+    utc_timestamp_type: timestamp
+
+    dst_policy:
+      ambiguous_time: preserve_and_flag
+      nonexistent_time: preserve_and_flag
+      unresolved_utc_value: null
+      unresolved_duration_value: null
+      arbitrary_offset_assignment: false
+
+    period_assignment:
+      candidate_basis: trip_start_date
+      validation_scope: pilot_period
+      allow_cross_period_end: true
+
+# ============================================================
+# 8. CONTRATO DE CALIDAD DE DATOS
+# ============================================================
+
+data_quality:
+  status: proposed
+  implementation_status: pending
+
+  actions:
+
+    fail:
+      description: Bloquear la tarea o publicación afectada.
+
+    quarantine:
+      description: Aislar registros y conservar evidencia.
+
+    warn:
+      description: Registrar advertencia sin bloqueo automático.
+
+    monitor:
+      description: Registrar indicadores de comportamiento.
+
+  rules:
+
+    - id: DQ-001
+      name: ride_id_not_null
+      dimension: completeness
+      columns: [ride_id]
+      check: not_null
+      action: quarantine
+
+    - id: DQ-002
+      name: started_at_not_null
+      dimension: completeness
+      columns: [started_at]
+      check: not_null
+      action: quarantine
+
+    - id: DQ-003
+      name: ended_at_not_null
+      dimension: completeness
+      columns: [ended_at]
+      check: not_null
+      action: quarantine
+
+    - id: DQ-004
+      name: rideable_type_not_null
+      dimension: completeness
+      columns: [rideable_type]
+      check: not_null
+      action: quarantine
+
+    - id: DQ-005
+      name: member_casual_not_null
+      dimension: completeness
+      columns: [member_casual]
+      check: not_null
+      action: quarantine
+
+    - id: DQ-006
+      name: start_station_pair_consistency
+      dimension: consistency
+      columns: [start_station_id, start_station_name]
+      check: paired_nullability
+      action: warn
+
+    - id: DQ-007
+      name: end_station_pair_consistency
+      dimension: consistency
+      columns: [end_station_id, end_station_name]
+      check: paired_nullability
+      action: warn
+
+    - id: DQ-008
+      name: start_coordinates_not_null
+      dimension: completeness
+      columns: [start_lat, start_lng]
+      check: all_not_null
+      action: quarantine
+
+    - id: DQ-009
+      name: end_coordinates_pair_consistency
+      dimension: consistency
+      columns: [end_lat, end_lng]
+      check: paired_nullability
+      action: warn
+
+    - id: DQ-010
+      name: ride_id_unique
+      dimension: uniqueness
+      columns: [ride_id]
+      check: unique
+      action: fail
+      scope: approved_dataset_scope
+
+    - id: DQ-011
+      name: rideable_type_domain
+      dimension: validity
+      columns: [rideable_type]
+      check: accepted_values
+      parameter_ref: parameters.domains.rideable_type.values
+      action: warn
+
+    - id: DQ-012
+      name: member_casual_domain
+      dimension: validity
+      columns: [member_casual]
+      check: accepted_values
+      parameter_ref: parameters.domains.member_casual.values
+      action: warn
+
+    - id: DQ-013
+      name: timestamp_conversion
+      dimension: validity
+      columns: [started_at, ended_at]
+      check: valid_type_conversion
+      target_type: timestamp_ntz
+      action: quarantine
+
+    - id: DQ-014
+      name: coordinate_conversion
+      dimension: validity
+      columns: [start_lat, start_lng, end_lat, end_lng]
+      check: valid_type_conversion
+      target_type: double
+      action: quarantine
+
+    - id: DQ-015
+      name: finite_coordinates
+      dimension: validity
+      columns: [start_lat, start_lng, end_lat, end_lng]
+      check: finite_number
+      action: quarantine
+
+    - id: DQ-016
+      name: global_geographic_ranges
+      dimension: validity
+      columns: [start_lat, start_lng, end_lat, end_lng]
+      check: geographic_range
+      parameter_ref: parameters.geographic_ranges.global
+      action: quarantine
+
+    - id: DQ-017
+      name: local_geographic_ranges
+      dimension: validity
+      columns: [start_lat, start_lng, end_lat, end_lng]
+      check: geographic_range
+      parameter_ref: parameters.geographic_ranges.local
+      action: warn
+
+    - id: DQ-018
+      name: positive_trip_duration
+      dimension: consistency
+      columns: [duration_seconds]
+      check: positive_when_resolved
+      activation: after_temporal_policy_approval
+      action: quarantine
+
+    - id: DQ-019
+      name: short_trip_monitoring
+      dimension: validity
+      columns: [duration_seconds]
+      check: positive_below_threshold
+      parameter_ref: parameters.duration.short_trip_seconds
+      action: monitor
+
+    - id: DQ-020
+      name: long_trip_monitoring
+      dimension: validity
+      columns: [duration_seconds]
+      check: above_threshold
+      parameter_ref: parameters.duration.long_trip_seconds
+      action: monitor
+
+    - id: DQ-021
+      name: source_period_consistency
+      dimension: consistency
+      columns: [started_at_local, source_period]
+      check: trip_start_matches_source_period
+      action: warn
+
+    - id: DQ-022
+      name: daily_temporal_coverage
+      dimension: completeness
+      columns: [started_at_local]
+      check: expected_calendar_coverage
+      action: warn
+
+    - id: DQ-023
+      name: daily_volume_monitoring
+      dimension: consistency
+      columns: [started_at_local]
+      check: daily_volume_distribution
+      action: monitor
+
+    - id: DQ-024
+      name: dst_ambiguity
+      dimension: validity
+      columns: [started_at_local, ended_at_local]
+      check: ambiguous_or_nonexistent_local_time
+      parameter_ref: parameters.temporal.dst_policy
+      action: warn
+
+    - id: DQ-025
+      name: temporal_normalization
+      dimension: consistency
+      columns: [started_at_utc, ended_at_utc]
+      check: approved_timezone_normalization
+      activation: after_temporal_policy_approval
+      action: fail
+
+# ============================================================
+# 9. AUDITORÍA Y CUARENTENA
+# ============================================================
+
+audit:
+  status: proposed
+
+  quarantine:
+    preserve_original_record: true
+    preserve_failure_reasons: true
+    allow_multiple_rule_violations: true
+
+  fields:
+    - ride_id
+    - rule_id
+    - failure_reason
+    - source_file
+    - source_period
+    - batch_id
+    - evaluated_at
+
+  metrics:
+    - processed_row_count
+    - accepted_row_count
+    - quarantined_row_count
+    - rule_violation_count
+
+# ============================================================
+# 10. LIMITACIONES Y DECISIONES PENDIENTES
+# ============================================================
+
+limitations:
+  - Contrato interno, no acordado formalmente con Divvy.
+  - Evidencia limitada al periodo piloto de octubre de 2026.
+  - Unicidad de ride_id entre periodos pendiente.
+  - Zona horaria original pendiente de confirmación.
+  - Correspondencia de identificadores con GBFS pendiente.
+  - Vigencia histórica de estaciones pendiente de validación.
+  - Dominios observados sujetos a revisión.
+  - Rangos geográficos locales de carácter exploratorio.
+  - Umbrales de duración de carácter exploratorio.
+  - Reglas de calidad todavía no implementadas.
+  - Estructuras físicas de auditoría y cuarentena pendientes.

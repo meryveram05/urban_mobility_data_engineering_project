@@ -1,0 +1,987 @@
+# ============================================================
+# Urban Mobility Intelligence
+# Station Identity Mapping Specification
+# ============================================================
+
+contract:
+
+  name: station_identity_mapping
+  version: "1.0.0"
+  status: draft
+  last_updated: "2026-12-01"
+  contract_type: integration_specification
+  domain: urban_mobility
+
+  description: >
+    Especificacion de integracion de identidades de estaciones
+    entre Divvy Trip History y los feeds GBFS.
+    Define estrategias de correspondencia, cardinalidad,
+    vigencia temporal, tratamiento de excepciones
+    y controles de calidad entre fuentes.
+
+
+# ============================================================
+# 1. CONTRATOS DE ORIGEN
+# ============================================================
+
+sources:
+
+  divvy_trip_history:
+
+    contract_path: docs/contracts/divvy_trip_history.yml
+    contract_version: "1.0.0"
+
+    grain: one_record_per_trip
+
+    business_key:
+      - ride_id
+
+    station_identifiers:
+      - start_station_id
+      - end_station_id
+
+    reference_period: "202610"
+
+  gbfs_station_information:
+
+    contract_path: docs/contracts/gbfs_station_information.yml
+    contract_version: "1.0.0"
+
+    grain: one_station_per_capture
+
+    business_key:
+      - station_id
+
+    alternative_identifiers:
+      - external_id
+      - short_name
+
+  gbfs_station_status:
+
+    contract_path: docs/contracts/gbfs_station_status.yml
+    contract_version: "1.0.0"
+
+    grain: one_station_per_capture
+
+    business_key:
+      - station_id
+
+    alternative_identifiers:
+      - legacy_id
+
+
+# ============================================================
+# 2. EVIDENCIAS DEL PROFILING
+# ============================================================
+
+profiling_evidence:
+
+  reference_notebook: notebooks/02_profiling/02_profile_gbfs.ipynb
+
+  reference_divvy_period: "202610"
+
+  reference_gbfs_capture_id: "20261201T043026Z_fc215b45945f4b8abf9307f7fc4a9714"
+
+  gbfs_referential_integrity:
+
+    information_record_count: 2084
+    status_record_count: 2084
+
+    matched_station_count: 2084
+
+    information_only_count: 0
+    status_only_count: 0
+
+    match_pct: 100
+
+    observed_cardinality: one_to_one
+
+    reconciliation_status: PASS
+
+  freshness_by_station_type:
+
+    classic:
+      station_count: 1183
+      over_24_hours_count: 1
+      over_24_hours_pct: 0.0845
+
+    lightweight:
+      station_count: 901
+      over_24_hours_count: 901
+      over_24_hours_pct: 100
+
+    cause_confirmed: false
+
+  capacity_inventory_consistency:
+
+    classic:
+      station_count: 1183
+      exact_match_count: 709
+      inventory_below_capacity_count: 470
+      inventory_above_capacity_count: 4
+      exact_match_pct: 59.9324
+      reported_capacity: 18549
+      accounted_inventory: 17467
+      net_capacity_gap: 1082
+      absolute_capacity_gap: 1090
+
+    lightweight:
+      station_count: 901
+      exact_match_count: 887
+      inventory_below_capacity_count: 5
+      inventory_above_capacity_count: 9
+      exact_match_pct: 98.4462
+      reported_capacity: 4123
+      accounted_inventory: 4131
+      net_capacity_gap: -8
+      absolute_capacity_gap: 18
+
+    total_reported_capacity: 22672
+    total_accounted_inventory: 21598
+
+    net_capacity_gap: 1074
+    absolute_capacity_gap: 1108
+
+  identifier_mapping:
+
+    divvy_distinct_ids: 1618
+
+    gbfs_station_count: 2084
+    gbfs_usable_short_name_count: 1183
+
+    candidates:
+
+      station_id:
+        matched_distinct_ids: 0
+
+      external_id:
+        matched_distinct_ids: 0
+
+      legacy_id:
+        matched_distinct_ids: 0
+
+      short_name:
+        matched_distinct_ids: 1173
+        unmatched_distinct_ids: 445
+        distinct_id_coverage_pct: 72.4969
+        endpoint_coverage_pct: 96.3707
+
+    unique_match_count: 1173
+    ambiguous_match_count: 0
+
+    eligible_endpoints: 1214134
+    matched_endpoints: 1170069
+    unmatched_endpoints: 44065
+    missing_id_endpoints: 323276
+
+    total_endpoints: 1537410
+
+    gbfs_without_divvy_match: 911
+
+    descriptive_consistency:
+
+      exact_name_match_count: 1168734
+      normalized_name_match_count: 0
+      different_name_count: 1335
+      ids_with_different_names: 5
+      name_not_comparable_count: 0
+
+    geographic_consistency:
+
+      comparable_coordinate_count: 1170069
+      coordinate_not_comparable_count: 0
+
+      distance_up_to_25m_count: 1168881
+      distance_25_to_100m_count: 1183
+      distance_100_to_500m_count: 0
+      distance_over_500m_count: 5
+
+      ids_with_distance_over_500m: 3
+
+      min_distance_m: 0
+      avg_distance_m: 0.15
+      p50_distance_m: 0
+      p95_distance_m: 0
+      p99_distance_m: 0
+      max_distance_m: 17988.49
+
+  trip_mapping_coverage:
+
+    total_trips: 768705
+
+    both_matched:
+      trip_count: 480282
+      trip_pct: 62.4794
+
+    start_only_matched:
+      trip_count: 109626
+      trip_pct: 14.2611
+
+    end_only_matched:
+      trip_count: 99879
+      trip_pct: 12.9932
+
+    neither_matched:
+      trip_count: 78918
+      trip_pct: 10.2664
+
+    reconciliation_status: PASS
+
+  conceptual_identity_universe:
+
+    divvy_only: 445
+
+    shared_candidate_identities: 1173
+
+    gbfs_only: 911
+
+    candidate_identity_count: 2529
+
+    definitive_identity_count_confirmed: false
+
+
+# ============================================================
+# 3. ESTRATEGIAS DE INTEGRACION
+# ============================================================
+
+integration:
+
+  status: proposed
+
+  implementation_status: pending
+
+  gbfs_cross_feed:
+
+    left_source: gbfs_station_status
+    right_source: gbfs_station_information
+
+    join_keys:
+      - left_column: station_id
+        right_column: station_id
+
+    comparison: exact_string_equality
+
+    exploratory_join_type: INNER
+
+    production_join_type: LEFT
+
+    expected_cardinality: many_snapshots_to_one_selected_information_record
+
+    preserve_status_observations: true
+
+    unmatched_information_action: WARN
+
+    multiple_information_matches_action: FAIL
+
+    temporal_matching:
+
+      strategy: latest_information_observed_as_of_status_capture
+
+      reference_timestamp: status_captured_at_utc
+
+      candidate_timestamp: information_captured_at_utc
+
+      allow_future_information: false
+
+      require_same_capture_id: false
+
+      maximum_information_age_seconds: null
+
+      unresolved_information_action: WARN
+
+      deterministic_version_selection_required: true
+
+      ambiguous_version_selection_action: FAIL
+
+      preserve_information_capture_id: true
+
+  divvy_gbfs:
+
+    comparison: exact_string_equality
+
+    primary_mapping:
+
+      divvy_columns:
+        - start_station_id
+        - end_station_id
+
+      gbfs_column: short_name
+
+      canonical_gbfs_identifier: station_id
+
+      status: candidate
+
+    other_candidates:
+      - station_id
+      - external_id
+      - legacy_id
+
+    automatically_use_other_candidates: false
+
+    normalize_identifiers_for_matching: false
+
+    convert_identifiers_to_numeric: false
+
+    fuzzy_matching_enabled: false
+
+    trip_join_type: LEFT
+
+    preserve_all_trips: true
+
+    expected_matches_per_endpoint:
+      minimum: 0
+      maximum: 1
+
+    ambiguous_mapping_action: WARN
+
+    resolve_ambiguous_mapping_automatically: false
+
+    temporal_identity_confirmation_required: true
+
+    automatically_merge_candidate_identities: false
+
+
+# ============================================================
+# 4. MODELO DE IDENTIDAD
+# ============================================================
+
+identity_model:
+
+  status: proposed
+
+  source_identity:
+
+    preserve_original_identifiers: true
+
+    namespace_by_source: true
+
+    source_namespaces:
+      - divvy
+      - gbfs
+
+  mapping:
+
+    grain: one_candidate_correspondence_per_observation
+
+    preserve_mapping_evidence: true
+
+    preserve_observation_timestamp: true
+
+    preserve_reference_period: true
+
+    preserve_reference_capture_id: true
+
+    candidate_columns:
+
+      - name: divvy_station_id
+        type: STRING
+        nullable: false
+
+      - name: gbfs_station_id
+        type: STRING
+        nullable: false
+
+      - name: matched_on
+        type: STRING
+        nullable: false
+
+      - name: mapping_status
+        type: STRING
+        nullable: false
+
+      - name: observed_at_utc
+        type: TIMESTAMP
+        nullable: false
+
+      - name: reference_divvy_period
+        type: STRING
+        nullable: false
+
+      - name: reference_gbfs_capture_id
+        type: STRING
+        nullable: false
+
+  identity_resolution:
+
+    candidate_match:
+      action: preserve_candidate_evidence
+
+    confirmed_match:
+      action: consolidate_identity_with_temporal_evidence
+
+    divvy_only:
+      action: preserve_divvy_identity
+
+    gbfs_only:
+      action: preserve_gbfs_identity
+
+    missing_id:
+      action: use_special_dimension_member
+
+    unmatched:
+      action: preserve_original_source_identity
+
+    ambiguous_match:
+      action: preserve_source_identity_and_flag_for_review
+
+    geographic_exception:
+      action: preserve_source_identity_and_flag_for_review
+
+
+# ============================================================
+# 5. POLITICA TEMPORAL Y MODELO DIMENSIONAL
+# ============================================================
+
+dimensional_model:
+
+  status: proposed
+
+  dimension:
+
+    name: dim_station
+
+    target_layer: gold
+
+    dimension_type: scd_type_2
+
+    surrogate_key: station_key
+
+    durable_key: station_identity_key
+
+    grain: one_record_per_identity_version
+
+    candidate_columns:
+      - station_key
+      - station_identity_key
+      - divvy_station_id
+      - gbfs_station_id
+      - station_name
+      - station_type
+      - latitude
+      - longitude
+      - capacity
+      - valid_from
+      - valid_to
+      - is_current
+
+    temporal_policy:
+
+      timezone: UTC
+
+      interval_convention: closed_open
+
+      validity_start_inclusive: true
+
+      validity_end_exclusive: true
+
+      prevent_overlapping_versions: true
+
+      allow_automatic_historical_backfill: false
+
+      allow_future_attributes_for_historical_facts: false
+
+      infer_effective_change_date_from_capture: false
+
+      preserve_observed_change_timestamp: true
+
+      unresolved_historical_attributes_action: preserve_as_unknown
+
+    special_members:
+
+      missing_station_id:
+        status: proposed
+        key_assignment: pending
+
+      unresolved_dimension_version:
+        status: proposed
+        key_assignment: pending
+
+  facts:
+
+    fct_trips:
+
+      target_layer: gold
+
+      grain: one_record_per_trip
+
+      business_key:
+        - ride_id
+
+      station_dimension_roles:
+
+        origin:
+          foreign_key: start_station_key
+          source_identifier: start_station_id
+          temporal_reference: started_at
+
+        destination:
+          foreign_key: end_station_key
+          source_identifier: end_station_id
+          temporal_reference: ended_at
+
+      historical_timestamp_policy: pending
+
+      preserve_all_valid_trips: true
+
+      reject_trip_only_due_to_unmatched_station: false
+
+    fct_station_snapshot:
+
+      target_layer: gold
+
+      grain: one_station_per_status_capture
+
+      business_key:
+        - station_id
+        - capture_id
+
+      foreign_key: station_key
+
+      temporal_reference: captured_at_utc
+
+      preserve_valid_status_observations: true
+
+      reject_snapshot_only_due_to_unmatched_information: false
+
+
+# ============================================================
+# 6. PARAMETROS CONFIGURABLES
+# ============================================================
+
+parameters:
+
+  identifiers:
+
+    matching_strategy: exact_string_equality
+
+    exclude_null_identifiers: true
+
+    exclude_blank_identifiers: true
+
+    mapping_status:
+      - candidate_match
+      - confirmed_match
+      - unmatched
+      - ambiguous_match
+
+    endpoint_mapping_status:
+      - matched
+      - unmatched
+      - missing_id
+      - ambiguous_match
+
+    trip_mapping_status:
+      - both_matched
+      - start_only_matched
+      - end_only_matched
+      - neither_matched
+
+  descriptive_consistency:
+
+    normalization_steps:
+      - trim
+      - collapse_whitespace
+      - lowercase
+
+    remove_punctuation: false
+
+    fuzzy_matching: false
+
+    different_name_action: WARN
+
+  geographic_consistency:
+
+    distance_method: haversine
+
+    earth_radius_meters: 6371000
+
+    thresholds_meters:
+      very_close: 25
+      close: 100
+      investigation: 500
+
+    threshold_status: exploratory
+
+    automatically_reject_by_distance: false
+
+    review_extreme_distances: true
+
+  freshness:
+
+    report_age_reference: captured_at_utc
+
+    exploratory_old_report_seconds: 86400
+
+    segment_by_station_type: true
+
+    universal_sla_defined: false
+
+    reject_old_reports: false
+
+  capacity_inventory:
+
+    status: exploratory
+
+    accounted_inventory_columns:
+      - num_bikes_available
+      - num_bikes_disabled
+      - num_docks_available
+      - num_docks_disabled
+
+    capacity_column: capacity
+
+    separately_add_ebikes: false
+
+    include_scooters: false
+
+    require_exact_capacity_match: false
+
+    monitor_net_gap: true
+
+    monitor_absolute_gap: true
+
+    segment_by_station_type: true
+
+  coverage:
+
+    minimum_mapping_coverage_pct: null
+
+    minimum_coverage_threshold_defined: false
+
+    monitor_distinct_id_coverage: true
+
+    monitor_eligible_endpoint_coverage: true
+
+    monitor_all_endpoint_coverage: true
+
+    monitor_trip_coverage: true
+
+
+# ============================================================
+# 7. REGLAS DE DATA QUALITY ENTRE FUENTES
+# ============================================================
+
+data_quality:
+
+  status: proposed
+
+  implementation_status: pending
+
+  actions:
+
+    FAIL:
+      description: Detener el procesamiento afectado.
+
+    QUARANTINE:
+      description: Separar registros que incumplen reglas criticas.
+
+    WARN:
+      description: Conservar registros y generar advertencias.
+
+    MONITOR:
+      description: Registrar metricas sin rechazar registros.
+
+  rules:
+
+    - id: GBFS-CS-DQ-001
+      name: gbfs_referential_integrity
+      category: referential_integrity
+      layer: silver
+      scope: integration_batch
+      source_refs:
+        - gbfs_station_information
+        - gbfs_station_status
+      expectation: monitor_station_id_correspondence
+      action: WARN
+      description: >
+        Detectar observaciones de status sin informacion
+        descriptiva elegible segun la politica temporal.
+
+    - id: GBFS-CS-DQ-002
+      name: gbfs_join_cardinality
+      category: cardinality
+      layer: silver
+      scope: integration_batch
+      source_refs:
+        - gbfs_station_information
+        - gbfs_station_status
+      expectation: preserve_status_observation_grain
+      action: FAIL
+      description: >
+        Evitar la multiplicacion de observaciones durante
+        la integracion de los feeds GBFS.
+
+    - id: GBFS-CS-DQ-003
+      name: freshness_by_station_type
+      category: freshness
+      layer: silver
+      scope: integration_batch
+      source_refs:
+        - gbfs_station_information
+        - gbfs_station_status
+      expectation: monitor_report_age_by_station_type
+      parameter_ref: parameters.freshness
+      action: MONITOR
+      description: >
+        Monitorear la antiguedad de reportes individuales
+        diferenciando categorias de estacion y categorias
+        no resueltas.
+
+    - id: GBFS-CS-DQ-004
+      name: capacity_inventory_consistency
+      category: consistency
+      layer: silver
+      scope: integration_batch
+      source_refs:
+        - gbfs_station_information
+        - gbfs_station_status
+      expectation: monitor_capacity_inventory_gap
+      parameter_ref: parameters.capacity_inventory
+      action: MONITOR
+      description: >
+        Monitorear diferencias netas y absolutas entre
+        capacidad e inventario contabilizado por categoria.
+
+    - id: GBFS-CS-DQ-005
+      name: divvy_gbfs_mapping_coverage
+      category: coverage
+      layer: silver
+      scope: integration_batch
+      source_refs:
+        - divvy_trip_history
+        - gbfs_station_information
+      expectation: monitor_identifier_and_endpoint_coverage
+      parameter_ref: parameters.coverage
+      action: MONITOR
+      description: >
+        Monitorear cobertura de identificadores,
+        referencias a estaciones y viajes completos.
+
+    - id: GBFS-CS-DQ-006
+      name: ambiguous_identity_mapping
+      category: cardinality
+      layer: silver
+      scope: source_identity
+      source_refs:
+        - divvy_trip_history
+        - gbfs_station_information
+        - gbfs_station_status
+      expectation: detect_multiple_candidate_stations
+      parameter_ref: parameters.identifiers
+      action: WARN
+      description: >
+        Detectar correspondencias ambiguas y conservarlas
+        sin resolucion automatica.
+
+    - id: GBFS-CS-DQ-007
+      name: descriptive_mapping_consistency
+      category: consistency
+      layer: silver
+      scope: endpoint
+      source_refs:
+        - divvy_trip_history
+        - gbfs_station_information
+      expectation: detect_normalized_name_differences
+      parameter_ref: parameters.descriptive_consistency
+      action: WARN
+      description: >
+        Detectar diferencias de nombres entre referencias
+        historicas y estaciones GBFS coincidentes.
+
+    - id: GBFS-CS-DQ-008
+      name: geographic_mapping_consistency
+      category: consistency
+      layer: silver
+      scope: endpoint
+      source_refs:
+        - divvy_trip_history
+        - gbfs_station_information
+      expectation: monitor_geographic_distance_distribution
+      parameter_ref: parameters.geographic_consistency
+      action: MONITOR
+      description: >
+        Monitorear distancias entre coordenadas historicas
+        y coordenadas GBFS sin eliminar viajes.
+
+    - id: GBFS-CS-DQ-009
+      name: trip_grain_preservation
+      category: cardinality
+      layer: gold
+      scope: integration_batch
+      source_refs:
+        - divvy_trip_history
+        - gbfs_station_information
+      expectation: one_record_per_eligible_ride_id
+      action: FAIL
+      description: >
+        Preservar una fila por viaje valido
+        durante la integracion dimensional.
+
+    - id: GBFS-CS-DQ-010
+      name: integration_reconciliation
+      category: reconciliation
+      layer: silver
+      scope: integration_batch
+      source_refs:
+        - divvy_trip_history
+        - gbfs_station_information
+        - gbfs_station_status
+      expectation: reconcile_trips_and_station_endpoints
+      action: FAIL
+      description: >
+        Reconciliar viajes, referencias de origen y destino,
+        correspondencias y registros no relacionados
+        antes y despues de la integracion.
+
+
+# ============================================================
+# 8. AUDITORIA Y OBSERVABILIDAD
+# ============================================================
+
+audit:
+
+  status: proposed
+
+  fields:
+    - integration_run_id
+    - contract_version
+    - divvy_reference_period
+    - gbfs_reference_capture_id
+    - information_capture_id
+    - status_capture_id
+    - mapping_method
+    - mapping_status
+    - rule_id
+    - rule_name
+    - action
+    - evaluation_status
+    - evaluated_at_utc
+
+  metrics:
+
+    # Integracion GBFS
+
+    - information_record_count
+    - status_record_count
+    - matched_station_count
+    - unmatched_status_count
+    - multiplied_status_observation_count
+
+    # Correspondencia de identidades
+
+    - distinct_divvy_ids
+    - distinct_gbfs_ids
+    - matched_distinct_ids
+    - unmatched_distinct_ids
+    - ambiguous_mapping_count
+    - confirmed_identity_count
+    - unresolved_identity_count
+
+    # Cobertura
+
+    - distinct_id_coverage_pct
+    - eligible_endpoint_coverage_pct
+    - all_endpoint_coverage_pct
+    - both_matched_trip_count
+    - start_only_matched_trip_count
+    - end_only_matched_trip_count
+    - neither_matched_trip_count
+
+    # Consistencia descriptiva y geografica
+
+    - exact_name_match_count
+    - normalized_name_match_count
+    - different_name_count
+    - geographic_distance_p50_m
+    - geographic_distance_p95_m
+    - geographic_distance_p99_m
+    - geographic_distance_max_m
+    - geographic_exception_count
+
+    # Frescura y capacidad
+
+    - report_freshness_by_station_type
+    - old_report_pct_by_station_type
+    - net_capacity_gap_by_station_type
+    - absolute_capacity_gap_by_station_type
+
+    # Reconciliacion
+
+    - input_trip_count
+    - output_trip_count
+    - matched_endpoint_count
+    - unmatched_endpoint_count
+    - missing_id_endpoint_count
+    - ambiguous_endpoint_count
+    - reconciliation_status
+
+  exception_handling:
+
+    preserve_original_identifiers: true
+
+    preserve_mapping_candidates: true
+
+    preserve_mapping_evidence: true
+
+    preserve_source_records: true
+
+    manual_review_status: pending
+
+
+# ============================================================
+# 9. LIMITACIONES Y DECISIONES PENDIENTES
+# ============================================================
+
+limitations:
+
+  - La evidencia GBFS corresponde a una unica captura.
+
+  - Divvy y GBFS representan diferentes momentos temporales.
+
+  - La coincidencia textual no demuestra identidad semantica
+    ni vigencia historica.
+
+  - La estabilidad de short_name y station_id debe evaluarse
+    mediante multiples capturas.
+
+  - Las 2529 identidades candidatas no representan una cantidad
+    definitiva de estaciones fisicas ni de registros SCD2.
+
+  - Las diferencias descriptivas no demuestran necesariamente
+    cambios efectivos en las estaciones.
+
+  - Las diferencias geograficas no demuestran necesariamente
+    desplazamientos fisicos de estaciones.
+
+  - No se conocen las fechas efectivas de todos los cambios
+    historicos de atributos.
+
+  - La estrategia temporal de timestamps historicos Divvy
+    permanece pendiente de implementacion.
+
+  - La frecuencia diaria de information y horaria de status
+    permanece pendiente de aprobacion.
+
+  - La seleccion temporal de registros descriptivos requiere
+    validacion mediante multiples capturas.
+
+  - No se ha definido una antiguedad maxima aceptable
+    para la informacion descriptiva seleccionada.
+
+  - No se ha confirmado la causa de los reportes antiguos
+    en estaciones lightweight.
+
+  - La formula de capacidad e inventario es exploratoria.
+
+  - Los umbrales de distancia son exploratorios.
+
+  - No se realiza fuzzy matching automatico.
+
+  - No se ha implementado el modelo dimensional.
+
+  - No se han generado Surrogate Keys.
+
+  - No se ha implementado SCD Type 2.
+
+  - Las reglas de integracion y calidad permanecen pendientes
+    de implementacion productiva.

@@ -1,0 +1,1225 @@
+# ============================================================
+# Urban Mobility Intelligence
+# GBFS Station Status Data Contract
+# ============================================================
+
+contract:
+  name: gbfs_station_status
+  version: "1.0.0"
+  status: draft
+  last_updated: "2026-12-01"
+  contract_type: source_data_contract
+  domain: urban_mobility
+
+  description: >
+    Contrato de datos para los estados operativos,
+    disponibilidad de inventario y reportes temporales
+    de las estaciones de Divvy obtenidos mediante GBFS.
+    Define la estructura de origen, la estrategia de ingesta,
+    la trazabilidad y los controles de calidad candidatos.
+
+
+# ============================================================
+# 1. FUENTE DE DATOS
+# ============================================================
+
+source:
+
+  provider: Divvy
+  dataset: station_status
+  source_type: api
+
+  discovery_url: "https://gbfs.lyft.com/gbfs/1.1/chi/gbfs.json"
+
+  feed_name: station_status
+
+  observed_gbfs_version: "1.1"
+
+  distribution_format: json
+  content_format: json
+
+  expected_frequency: hourly
+  frequency_status: proposed
+
+  observed_ttl_seconds: 60
+
+  grain: one_station_per_capture
+
+  business_key:
+    - station_id
+
+  snapshot_key:
+    - station_id
+    - capture_id
+
+  records_path: data.stations
+
+
+# ============================================================
+# 2. EVIDENCIAS DEL PROFILING
+# ============================================================
+
+profiling_evidence:
+
+  reference_capture_id: "20261201T043026Z_fc215b45945f4b8abf9307f7fc4a9714"
+
+  reference_notebook: notebooks/02_profiling/02_profile_gbfs.ipynb
+
+  captured_at_utc: "2026-12-01T04:30:26.823173+00:00"
+
+  source_last_updated_epoch: 1796099405
+
+  source_last_updated_utc: "2026-12-01T04:30:05+00:00"
+
+  source_size_bytes: 763468
+
+  source_sha256: "a00c6dc4e1e0e21f6f190d673ffae44ae1b5810eefb294f7d23e11811e9aa511"
+
+  total_rows: 2084
+  source_column_count: 14
+
+  fields_with_partial_presence: 2
+  fields_with_explicit_nulls: 0
+  nested_fields: 0
+
+  identifiers:
+
+    station_id:
+      usable_count: 2084
+      distinct_count: 2084
+      null_count: 0
+      blank_count: 0
+      duplicate_count: 0
+      external_whitespace_count: 0
+
+    legacy_id:
+      usable_count: 2084
+      distinct_count: 2084
+      null_count: 0
+      blank_count: 0
+      duplicate_count: 0
+      external_whitespace_count: 0
+
+  operational_domains:
+
+    observed_values:
+      - 0
+      - 1
+
+    null_indicator_count: 0
+    invalid_domain_count: 0
+    potential_inconsistency_count: 0
+
+    combinations:
+
+      fully_operational:
+        is_installed: 1
+        is_renting: 1
+        is_returning: 1
+        station_count: 2072
+        station_pct: 99.4242
+
+      installed_without_service:
+        is_installed: 1
+        is_renting: 0
+        is_returning: 0
+        station_count: 12
+        station_pct: 0.5758
+
+  inventory_quality:
+
+    negative_value_count: 0
+
+    reconciled_metrics: 7
+
+    num_bikes_available:
+      non_null_count: 2084
+      null_count: 0
+      zero_count: 848
+      positive_count: 1236
+      maximum: 60
+      total_reported: 6428
+
+    num_bikes_disabled:
+      non_null_count: 2084
+      null_count: 0
+      zero_count: 1703
+      positive_count: 381
+      maximum: 12
+      total_reported: 566
+
+    num_ebikes_available:
+      non_null_count: 2084
+      null_count: 0
+      zero_count: 1095
+      positive_count: 989
+      maximum: 37
+      total_reported: 3198
+
+    num_docks_available:
+      non_null_count: 2084
+      null_count: 0
+      zero_count: 65
+      positive_count: 2019
+      maximum: 120
+      total_reported: 14272
+
+    num_docks_disabled:
+      non_null_count: 2084
+      null_count: 0
+      zero_count: 1863
+      positive_count: 221
+      maximum: 11
+      total_reported: 332
+
+    num_scooters_available:
+      non_null_count: 1612
+      null_count: 472
+      zero_count: 1233
+      positive_count: 379
+      maximum: 13
+      total_reported: 898
+
+    num_scooters_unavailable:
+      non_null_count: 1287
+      null_count: 797
+      zero_count: 1214
+      positive_count: 73
+      maximum: 3
+      total_reported: 80
+
+  inventory_consistency:
+
+    ebikes_exceed_total_count: 0
+
+    renting_enabled_count: 2072
+    returning_enabled_count: 2072
+
+    renting_without_bikes_count: 836
+    renting_without_bikes_pct: 40.3475
+
+    renting_without_ebikes_count: 1083
+    renting_without_ebikes_pct: 52.2683
+
+    returning_without_docks_count: 65
+    returning_without_docks_pct: 3.1371
+
+    both_zero_inventory_count: 7
+    both_zero_inventory_pct: 0.3378
+
+    disabled_renting_with_bikes_count: 0
+
+    disabled_returning_with_docks_count: 12
+
+  temporal_quality:
+
+    null_timestamp_count: 0
+    zero_timestamp_count: 0
+    negative_timestamp_count: 0
+
+    reported_after_feed_update_count: 0
+    future_report_count: 0
+
+    min_reported_epoch: 1749811397
+    max_reported_epoch: 1796099388
+
+    feed_age_seconds: 21.823
+
+    station_report_age_seconds:
+      minimum: 38.823
+      maximum: 46288029.823
+      average: 18297665.864
+      p50: 145.823
+      p95: 46287955.823
+      p99: 46288005.823
+
+    freshness_distribution:
+
+      up_to_1_minute_count: 382
+
+      between_1_and_5_minutes_count: 774
+
+      between_5_and_60_minutes_count: 18
+
+      between_1_and_24_hours_count: 8
+
+      over_24_hours_count: 902
+
+    operational_with_old_report_count: 900
+
+    inventory_associated_with_old_reports:
+      bikes_available: 155
+      ebikes_available: 155
+      docks_available: 3949
+
+  cross_feed_freshness:
+
+    reference_block: "1.5.6.B"
+
+    classic:
+      station_count: 1183
+      over_24_hours_count: 1
+      over_24_hours_pct: 0.0845
+      p50_age_seconds: 82.823
+      max_age_days: 1.35
+
+    lightweight:
+      station_count: 901
+      over_24_hours_count: 901
+      over_24_hours_pct: 100
+      p50_age_seconds: 46287839.823
+      max_age_days: 535.74
+
+    freshness_cause_confirmed: false
+
+    universal_freshness_sla_defined: false
+
+
+# ============================================================
+# 3. ESTRATEGIA DE INGESTA
+# ============================================================
+
+ingestion:
+
+  mode: batch
+
+  strategy: periodic_snapshot
+
+  implementation_status: pending
+
+  raw_preservation:
+
+    preserve_original_bytes: true
+    preserve_original_json: true
+    preserve_manifest: true
+    calculate_sha256: true
+    overwrite_existing_capture: false
+
+  endpoint_resolution:
+
+    strategy: gbfs_discovery
+
+    feed_name: station_status
+
+    resolve_endpoint_dynamically: true
+
+  json:
+
+    encoding: utf-8
+
+    required_root_fields:
+      - data
+      - last_updated
+      - ttl
+      - version
+
+    records_path: data.stations
+
+    preserve_missing_optional_fields: true
+
+    preserve_explicit_nulls: true
+
+    preserve_nested_structures: true
+
+  schema_evolution:
+
+    detect_new_fields: true
+
+    detect_missing_fields: true
+
+    detect_type_changes: true
+
+    unexpected_field_action: WARN
+
+    preserve_unexpected_fields_in_raw: true
+
+    automatic_contract_update: false
+
+  structural_checks:
+
+    - successful_http_response
+    - valid_json_document
+    - valid_root_structure
+    - valid_station_collection
+    - valid_capture_manifest
+    - checksum_validation
+
+  structural_failure_action: FAIL
+
+
+# ============================================================
+# 4. CONTRATO DE ESQUEMA
+# ============================================================
+
+schema:
+
+  columns:
+
+    - name: station_id
+      source_type: string
+      bronze_type: STRING
+      silver_type: STRING
+      observed_presence_pct: 100
+      nullable: false
+      description: Identificador de negocio candidato de GBFS.
+
+    - name: legacy_id
+      source_type: string
+      bronze_type: STRING
+      silver_type: STRING
+      observed_presence_pct: 100
+      nullable: true
+      description: Identificador alternativo de la estacion.
+
+    - name: num_bikes_available
+      source_type: integer
+      bronze_type: BIGINT
+      silver_type: BIGINT
+      observed_presence_pct: 100
+      nullable: false
+      description: Cantidad de bicicletas disponibles reportadas.
+
+    - name: num_bikes_disabled
+      source_type: integer
+      bronze_type: BIGINT
+      silver_type: BIGINT
+      observed_presence_pct: 100
+      nullable: false
+      description: Cantidad de bicicletas deshabilitadas.
+
+    - name: num_docks_available
+      source_type: integer
+      bronze_type: BIGINT
+      silver_type: BIGINT
+      observed_presence_pct: 100
+      nullable: false
+      description: Cantidad de espacios disponibles reportados.
+
+    - name: num_docks_disabled
+      source_type: integer
+      bronze_type: BIGINT
+      silver_type: BIGINT
+      observed_presence_pct: 100
+      nullable: false
+      description: Cantidad de espacios deshabilitados.
+
+    - name: num_ebikes_available
+      source_type: integer
+      bronze_type: BIGINT
+      silver_type: BIGINT
+      observed_presence_pct: 100
+      nullable: false
+      description: Cantidad de bicicletas electricas disponibles.
+
+    - name: num_scooters_available
+      source_type: integer
+      bronze_type: BIGINT
+      silver_type: BIGINT
+      observed_presence_pct: 77.3512
+      nullable: true
+      description: Cantidad de scooters disponibles reportados.
+
+    - name: num_scooters_unavailable
+      source_type: integer
+      bronze_type: BIGINT
+      silver_type: BIGINT
+      observed_presence_pct: 61.7562
+      nullable: true
+      description: Cantidad de scooters no disponibles reportados.
+
+    - name: is_installed
+      source_type: integer
+      bronze_type: BIGINT
+      silver_type: BOOLEAN
+      observed_presence_pct: 100
+      nullable: false
+      description: >
+        Indicador de instalacion de la estacion.
+        Normalizar despues de validar el dominio binario.
+
+    - name: is_renting
+      source_type: integer
+      bronze_type: BIGINT
+      silver_type: BOOLEAN
+      observed_presence_pct: 100
+      nullable: false
+      description: >
+        Indicador de servicio de retiro habilitado.
+        No garantiza disponibilidad de bicicletas.
+
+    - name: is_returning
+      source_type: integer
+      bronze_type: BIGINT
+      silver_type: BOOLEAN
+      observed_presence_pct: 100
+      nullable: false
+      description: >
+        Indicador de servicio de devolucion habilitado.
+        No garantiza disponibilidad de espacios.
+
+    - name: last_reported
+      source_type: integer
+      bronze_type: BIGINT
+      silver_type: BIGINT
+      observed_presence_pct: 100
+      nullable: true
+      description: >
+        Timestamp Unix en segundos del reporte individual.
+        Se conserva el valor original y posteriormente
+        se genera un atributo temporal derivado.
+
+    - name: eightd_has_available_keys
+      source_type: boolean
+      bronze_type: BOOLEAN
+      silver_type: BOOLEAN
+      observed_presence_pct: 100
+      nullable: true
+      description: Indicador de disponibilidad de llaves.
+
+# ============================================================
+# 5. METADATA TECNICA
+# ============================================================
+
+metadata:
+
+  status: proposed
+
+  columns:
+
+    - name: capture_id
+      type: STRING
+      nullable: false
+      description: Identificador de la captura GBFS.
+
+    - name: captured_at_utc
+      type: TIMESTAMP
+      nullable: false
+      description: Instante de obtencion del feed en UTC.
+
+    - name: source_last_updated_at
+      type: TIMESTAMP
+      nullable: false
+      description: Instante de actualizacion declarado por el feed.
+
+    - name: source_ttl_seconds
+      type: BIGINT
+      nullable: true
+      description: TTL declarado por el proveedor.
+
+    - name: source_gbfs_version
+      type: STRING
+      nullable: false
+      description: Version GBFS declarada en la respuesta.
+
+    - name: source_feed_name
+      type: STRING
+      nullable: false
+      description: Nombre del feed de origen.
+
+    - name: source_url
+      type: STRING
+      nullable: false
+      description: Endpoint utilizado durante la captura.
+
+    - name: source_file_path
+      type: STRING
+      nullable: false
+      description: Ruta logica del JSON original.
+
+    - name: source_sha256
+      type: STRING
+      nullable: false
+      description: Checksum SHA-256 del archivo original.
+
+    - name: ingestion_run_id
+      type: STRING
+      nullable: false
+      description: Identificador de la ejecucion de ingesta.
+
+    - name: ingested_at_utc
+      type: TIMESTAMP
+      nullable: false
+      description: Instante de procesamiento hacia Bronze.
+
+    - name: contract_version
+      type: STRING
+      nullable: false
+      description: Version del contrato utilizada.
+
+
+# ============================================================
+# 6. COLUMNAS DERIVADAS
+# ============================================================
+
+derived_columns:
+
+  status: proposed
+
+  columns:
+
+    - name: operational_classification
+      type: STRING
+      layer: silver
+      nullable: false
+      source_columns:
+        - is_installed
+        - is_renting
+        - is_returning
+      description: >
+        Clasificacion derivada de los indicadores operativos
+        despues de validar sus dominios.
+
+    - name: is_renting_without_bikes
+      type: BOOLEAN
+      layer: silver
+      nullable: false
+      source_columns:
+        - is_installed
+        - is_renting
+        - num_bikes_available
+      description: >
+        Estacion instalada con retiro habilitado
+        y cero bicicletas disponibles reportadas.
+
+    - name: is_renting_without_ebikes
+      type: BOOLEAN
+      layer: silver
+      nullable: false
+      source_columns:
+        - is_installed
+        - is_renting
+        - num_ebikes_available
+      description: >
+        Estacion instalada con retiro habilitado
+        y cero bicicletas electricas disponibles reportadas.
+
+    - name: is_returning_without_docks
+      type: BOOLEAN
+      layer: silver
+      nullable: false
+      source_columns:
+        - is_installed
+        - is_returning
+        - num_docks_available
+      description: >
+        Estacion instalada con devolucion habilitada
+        y cero espacios disponibles reportados.
+
+    - name: is_both_zero_inventory
+      type: BOOLEAN
+      layer: silver
+      nullable: false
+      source_columns:
+        - is_installed
+        - is_renting
+        - is_returning
+        - num_bikes_available
+        - num_docks_available
+      description: >
+        Estacion instalada con ambos servicios habilitados
+        y cero bicicletas y espacios disponibles reportados.
+
+    - name: station_last_reported_at
+      type: TIMESTAMP
+      layer: silver
+      nullable: true
+      source_columns:
+        - last_reported
+      description: >
+        Conversion del timestamp Unix original a un instante
+        temporal UTC cuando sea positivo y representable.
+
+    - name: station_report_age_seconds
+      type: DOUBLE
+      layer: silver
+      nullable: true
+      source_columns:
+        - captured_at_utc
+        - station_last_reported_at
+      description: >
+        Diferencia en segundos entre la captura y el reporte
+        individual de la estacion. Una diferencia negativa
+        identifica un reporte posterior a la captura.
+        Es NULL cuando el timestamp no es evaluable.
+
+    - name: feed_age_seconds
+      type: DOUBLE
+      layer: silver
+      nullable: false
+      source_columns:
+        - captured_at_utc
+        - source_last_updated_at
+      description: >
+        Diferencia en segundos entre la captura
+        y la actualizacion declarada del feed.
+
+    - name: freshness_category
+      type: STRING
+      layer: silver
+      nullable: false
+      source_columns:
+        - last_reported
+        - station_last_reported_at
+        - station_report_age_seconds
+      description: >
+        Clasificacion exploratoria de la antiguedad
+        y validez del reporte individual.
+
+    - name: is_report_older_than_24h
+      type: BOOLEAN
+      layer: silver
+      nullable: true
+      source_columns:
+        - station_report_age_seconds
+      description: >
+        Indica si un reporte temporalmente evaluable y no
+        futuro supera el umbral exploratorio de 24 horas.
+        Es NULL cuando la antiguedad no es evaluable
+        o corresponde a un reporte futuro.
+
+
+# ============================================================
+# 7. PARAMETROS CONFIGURABLES
+# ============================================================
+
+parameters:
+
+  domains:
+
+    operational_indicators:
+
+      accepted_values:
+        - 0
+        - 1
+
+    operational_classification:
+
+      allowed_values:
+        - fully_operational
+        - renting_only
+        - returning_only
+        - installed_without_service
+        - not_installed
+        - potential_inconsistency
+        - unknown
+
+  inventory:
+
+    minimum: 0
+
+    maximum: null
+
+    maximum_limit_defined: false
+
+    required_fields:
+      - num_bikes_available
+      - num_bikes_disabled
+      - num_ebikes_available
+      - num_docks_available
+      - num_docks_disabled
+
+    optional_fields:
+      - num_scooters_available
+      - num_scooters_unavailable
+
+    preserve_missing_as_null: true
+
+    ebikes_subset_of_total:
+
+      status: pending_semantic_confirmation
+
+      violation_action: WARN
+
+    aggregation:
+
+      measure_type: semi_additive
+
+      across_stations_same_capture: sum
+
+      across_captures:
+        - average
+        - minimum
+        - maximum
+        - last_observation
+
+      sum_across_captures_as_distinct_inventory: false
+
+  temporal:
+
+    timezone: UTC
+
+    timestamp_unit: seconds
+
+    timestamp_minimum_exclusive: 0
+
+    freshness_reference: captured_at_utc
+
+    use_current_timestamp_for_historical_age: false
+
+    future_report_action: WARN
+
+    reported_after_feed_update_action: WARN
+
+    freshness:
+
+      status: exploratory
+
+      thresholds_seconds:
+
+        one_minute: 60
+
+        five_minutes: 300
+
+        one_hour: 3600
+
+        twenty_four_hours: 86400
+
+      categories:
+        - missing
+        - invalid_timestamp
+        - future_report
+        - up_to_1_minute
+        - 1_to_5_minutes
+        - 5_to_60_minutes
+        - 1_to_24_hours
+        - over_24_hours
+
+      reject_old_reports: false
+
+      universal_sla_defined: false
+
+      segment_by_station_type: true
+
+
+# ============================================================
+# 8. REGLAS DE DATA QUALITY
+# ============================================================
+
+data_quality:
+
+  status: proposed
+
+  implementation_status: pending
+
+  actions:
+
+    FAIL:
+      description: Detener el procesamiento afectado.
+
+    QUARANTINE:
+      description: Separar registros que incumplen reglas criticas.
+
+    WARN:
+      description: Conservar registros y generar advertencias.
+
+    MONITOR:
+      description: Registrar metricas sin rechazar registros.
+
+  rules:
+
+    # --------------------------------------------------------
+    # IDENTIFICADORES
+    # --------------------------------------------------------
+
+    - id: GBFS-SS-DQ-001
+      name: station_id_required
+      category: completeness
+      layer: silver
+      scope: record
+      columns:
+        - station_id
+      expectation: not_null_and_not_blank
+      action: QUARANTINE
+      description: >
+        El identificador de estacion debe estar
+        presente y ser utilizable.
+
+    - id: GBFS-SS-DQ-002
+      name: station_id_unique_per_capture
+      category: uniqueness
+      layer: bronze
+      scope: capture
+      columns:
+        - capture_id
+        - station_id
+      expectation: unique_combination_for_usable_station_ids
+      action: FAIL
+      description: >
+        No deben existir station_id utilizables duplicados
+        dentro de una misma captura.
+
+    - id: GBFS-SS-DQ-003
+      name: legacy_id_quality
+      category: uniqueness
+      layer: silver
+      scope: capture
+      columns:
+        - capture_id
+        - legacy_id
+      expectation: usable_and_unique_within_capture
+      action: WARN
+      description: >
+        Monitorear completitud y unicidad
+        del identificador alternativo.
+
+    # --------------------------------------------------------
+    # INDICADORES OPERATIVOS
+    # --------------------------------------------------------
+
+    - id: GBFS-SS-DQ-004
+      name: operational_indicators_required
+      category: completeness
+      layer: silver
+      scope: record
+      columns:
+        - is_installed
+        - is_renting
+        - is_returning
+      expectation: all_columns_not_null
+      action: QUARANTINE
+      description: >
+        Los tres indicadores operativos
+        deben estar presentes.
+
+    - id: GBFS-SS-DQ-005
+      name: operational_indicators_domain
+      category: validity
+      layer: silver
+      scope: record
+      columns:
+        - is_installed
+        - is_renting
+        - is_returning
+      expectation: non_null_values_in_accepted_domain
+      parameter_ref: parameters.domains.operational_indicators.accepted_values
+      action: QUARANTINE
+      description: >
+        Los indicadores originales deben pertenecer
+        al dominio binario antes de convertirse a BOOLEAN.
+
+    - id: GBFS-SS-DQ-006
+      name: installation_service_consistency
+      category: consistency
+      layer: silver
+      scope: record
+      columns:
+        - is_installed
+        - is_renting
+        - is_returning
+      expectation: non_installed_station_has_no_enabled_services
+      action: WARN
+      description: >
+        Detectar estaciones no instaladas que reportan
+        servicios de retiro o devolucion habilitados.
+
+    # --------------------------------------------------------
+    # INVENTARIO
+    # --------------------------------------------------------
+
+    - id: GBFS-SS-DQ-007
+      name: required_inventory_counts
+      category: completeness
+      layer: silver
+      scope: record
+      columns:
+        - num_bikes_available
+        - num_bikes_disabled
+        - num_ebikes_available
+        - num_docks_available
+        - num_docks_disabled
+      expectation: all_columns_not_null
+      parameter_ref: parameters.inventory.required_fields
+      action: QUARANTINE
+      description: >
+        Los conteos principales de bicicletas
+        y espacios deben estar presentes.
+
+    - id: GBFS-SS-DQ-008
+      name: inventory_counts_non_negative
+      category: validity
+      layer: silver
+      scope: record
+      columns:
+        - num_bikes_available
+        - num_bikes_disabled
+        - num_ebikes_available
+        - num_docks_available
+        - num_docks_disabled
+        - num_scooters_available
+        - num_scooters_unavailable
+      expectation: non_negative_when_present
+      parameter_ref: parameters.inventory.minimum
+      action: QUARANTINE
+      description: >
+        Los conteos de inventario presentes
+        no deben ser negativos.
+
+    - id: GBFS-SS-DQ-009
+      name: ebikes_total_consistency
+      category: consistency
+      layer: silver
+      scope: record
+      columns:
+        - num_ebikes_available
+        - num_bikes_available
+      expectation: ebikes_not_greater_than_total_bikes
+      parameter_ref: parameters.inventory.ebikes_subset_of_total
+      action: WARN
+      description: >
+        Detectar bicicletas electricas superiores al total
+        de bicicletas disponibles. La semantica definitiva
+        de esta relacion permanece pendiente de confirmacion.
+
+    - id: GBFS-SS-DQ-010
+      name: zero_inventory_distribution
+      category: distribution
+      layer: silver
+      scope: capture
+      columns:
+        - is_installed
+        - is_renting
+        - is_returning
+        - num_bikes_available
+        - num_ebikes_available
+        - num_docks_available
+      expectation: monitor_zero_inventory_by_operational_condition
+      action: MONITOR
+      description: >
+        Monitorear condiciones de inventario cero
+        y su relacion con los servicios habilitados.
+        Estas condiciones no son errores automaticos.
+
+    # --------------------------------------------------------
+    # TEMPORALIDAD Y FRESCURA
+    # --------------------------------------------------------
+
+    - id: GBFS-SS-DQ-011
+      name: last_reported_validity
+      category: validity
+      layer: silver
+      scope: record
+      columns:
+        - last_reported
+      expectation: present_positive_and_representable_epoch_seconds
+      parameter_ref: parameters.temporal.timestamp_minimum_exclusive
+      action: WARN
+      description: >
+        Detectar timestamps ausentes, no positivos
+        o no representables.
+
+    - id: GBFS-SS-DQ-012
+      name: last_reported_not_future
+      category: temporal_consistency
+      layer: silver
+      scope: record
+      columns:
+        - last_reported
+        - captured_at_utc
+      expectation: valid_report_not_after_capture
+      action: WARN
+      description: >
+        Detectar reportes individuales posteriores
+        al instante de captura.
+
+    - id: GBFS-SS-DQ-013
+      name: last_reported_not_after_feed_update
+      category: temporal_consistency
+      layer: silver
+      scope: record
+      columns:
+        - last_reported
+        - source_last_updated_at
+      expectation: valid_report_not_after_feed_update
+      action: WARN
+      description: >
+        Detectar reportes individuales posteriores
+        a la actualizacion declarada del feed.
+
+    - id: GBFS-SS-DQ-014
+      name: station_report_freshness
+      category: freshness
+      layer: silver
+      scope: capture
+      columns:
+        - last_reported
+        - captured_at_utc
+      expectation: monitor_individual_report_age_distribution
+      parameter_ref: parameters.temporal.freshness
+      action: MONITOR
+      description: >
+        Monitorear antiguedad y distribucion de reportes.
+        No rechazar automaticamente registros antiguos.
+
+    - id: GBFS-SS-DQ-015
+      name: feed_freshness
+      category: freshness
+      layer: silver
+      scope: capture
+      columns:
+        - captured_at_utc
+        - source_last_updated_at
+        - source_ttl_seconds
+      expectation: monitor_feed_age_and_ttl
+      action: MONITOR
+      description: >
+        Monitorear antiguedad del documento GBFS
+        y su relacion con el TTL declarado.
+        El TTL no constituye un SLA individual.
+
+
+# ============================================================
+# 9. AUDITORIA Y OBSERVABILIDAD
+# ============================================================
+
+audit:
+
+  status: proposed
+
+  quarantine:
+
+    enabled: true
+
+    implementation_status: pending
+
+    preserve_original_record: true
+
+    preserve_capture_id: true
+
+    preserve_all_failed_rule_ids: true
+
+    preserve_source_file_path: true
+
+    preserve_contract_version: true
+
+  fields:
+
+    - ingestion_run_id
+    - capture_id
+    - contract_version
+    - rule_id
+    - rule_name
+    - action
+    - evaluation_status
+    - evaluated_at_utc
+    - source_file_path
+    - source_sha256
+
+  metrics:
+
+    # Controles generales
+
+    - source_record_count
+    - bronze_record_count
+    - silver_valid_record_count
+    - quarantined_record_count
+    - warning_record_count
+    - evaluated_rule_count
+    - failed_rule_count
+    - rule_violation_count
+    - duplicate_station_id_count
+    - source_field_count
+    - unexpected_field_count
+    - schema_drift_detected
+
+    # Estados operativos
+
+    - invalid_operational_indicator_count
+    - operational_station_count
+    - installed_without_service_count
+    - potential_operational_inconsistency_count
+    - renting_enabled_station_count
+    - returning_enabled_station_count
+
+    # Inventario
+
+    - total_bikes_available
+    - total_bikes_disabled
+    - total_ebikes_available
+    - total_docks_available
+    - total_docks_disabled
+    - total_scooters_available_reported
+    - total_scooters_unavailable_reported
+    - scooter_field_completeness
+    - negative_inventory_count
+    - ebikes_exceed_total_count
+    - renting_without_bikes_count
+    - renting_without_ebikes_count
+    - returning_without_docks_count
+    - both_zero_inventory_count
+
+    # Temporalidad y frescura
+
+    - feed_age_seconds
+    - source_ttl_seconds
+    - invalid_last_reported_count
+    - future_report_count
+    - reported_after_feed_update_count
+    - station_report_age_min_seconds
+    - station_report_age_max_seconds
+    - station_report_age_avg_seconds
+    - station_report_age_p50_seconds
+    - station_report_age_p95_seconds
+    - station_report_age_p99_seconds
+    - station_count_by_freshness_category
+    - reports_older_than_24h_count
+    - reports_older_than_24h_pct
+    - operational_with_old_report_count
+
+
+# ============================================================
+# 10. LIMITACIONES Y DECISIONES PENDIENTES
+# ============================================================
+
+limitations:
+
+  - La evidencia corresponde a una unica captura exploratoria.
+
+  - La estabilidad historica de station_id y legacy_id
+    no ha sido validada.
+
+  - La frecuencia horaria constituye una propuesta.
+
+  - La estrategia definitiva de idempotencia
+    permanece pendiente de implementacion.
+
+  - El estado operativo no garantiza disponibilidad
+    efectiva de bicicletas o espacios.
+
+  - Los inventarios iguales a cero no representan
+    automaticamente errores de calidad.
+
+  - Los campos ausentes de scooters no se imputan como cero.
+
+  - La relacion semantica entre bicicletas electricas
+    y bicicletas disponibles totales requiere confirmacion.
+
+  - Los conteos de inventario son medidas semiaditivas.
+
+  - No se infieren viajes, redistribuciones ni demanda
+    insatisfecha mediante diferencias de inventario.
+
+  - El TTL del feed no constituye un SLA de frescura individual.
+
+  - La frescura del documento no garantiza
+    la frescura de todos los reportes individuales.
+
+  - No se ha confirmado la causa de los reportes antiguos
+    de las estaciones lightweight.
+
+  - No se ha demostrado que last_reported represente
+    la antiguedad de todos los atributos operativos.
+
+  - Los umbrales de frescura son exploratorios.
+
+  - El monitoreo por station_type requiere integrar
+    station_status con station_information.
+
+  - No se rechazan automaticamente reportes antiguos.
+
+  - No se puede calcular uptime historico
+    a partir de una unica captura.
+
+  - Las reglas DQ todavia no estan implementadas.
+
+  - La validacion estructural del contrato no equivale
+    a la validacion de los datos.
