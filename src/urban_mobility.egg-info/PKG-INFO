@@ -1,0 +1,5 @@
+Metadata-Version: 2.4
+Name: urban-mobility
+Version: 0.1.0
+Summary: Urban Mobility Intelligence - Data Engineering E2E
+Requires-Python: >=3.10

@@ -1,0 +1,12 @@
+
+version: 2
+
+models:
+  - name: connectivity_test
+    description: "Validates dbt execution on Databricks."
+    columns:
+      - name: test_id
+        description: "Synthetic test identifier."
+        data_tests:
+          - unique
+          - not_null
