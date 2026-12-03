@@ -1,0 +1,3609 @@
+{
+  "datasets": [
+    {
+      "name": "bedccc69",
+      "displayName": "trip_demand",
+      "queryLines": [
+        "SELECT\n",
+        "    *,\n",
+        "    CASE member_casual\n",
+        "        WHEN 'member' THEN 'Miembro'\n",
+        "        WHEN 'casual' THEN 'Ocasional'\n",
+        "        ELSE 'Otro'\n",
+        "    END AS tipo_usuario,\n",
+        "\n",
+        "    CASE rideable_type\n",
+        "        WHEN 'electric_bike' THEN 'Eléctrica'\n",
+        "        WHEN 'classic_bike' THEN 'Clásica'\n",
+        "        ELSE 'Otra'\n",
+        "    END AS tipo_bicicleta\n",
+        "\n",
+        "FROM urban_mobility_dev.semantic.vw_trip_demand"
+      ]
+    },
+    {
+      "name": "93b7aaf6",
+      "displayName": "hourly_trip_demand",
+      "queryLines": [
+        "SELECT\n",
+        "    *,\n",
+        "\n",
+        "    CASE member_casual\n",
+        "        WHEN 'member' THEN 'Miembro'\n",
+        "        WHEN 'casual' THEN 'Ocasional'\n",
+        "        ELSE 'Otro'\n",
+        "    END AS tipo_usuario,\n",
+        "\n",
+        "    CASE rideable_type\n",
+        "        WHEN 'electric_bike' THEN 'Eléctrica'\n",
+        "        WHEN 'classic_bike' THEN 'Clásica'\n",
+        "        ELSE 'Otra'\n",
+        "    END AS tipo_bicicleta,\n",
+        "\n",
+        "    CASE DAYOFWEEK(trip_date)\n",
+        "        WHEN 2 THEN '1. Lunes'\n",
+        "        WHEN 3 THEN '2. Martes'\n",
+        "        WHEN 4 THEN '3. Miércoles'\n",
+        "        WHEN 5 THEN '4. Jueves'\n",
+        "        WHEN 6 THEN '5. Viernes'\n",
+        "        WHEN 7 THEN '6. Sábado'\n",
+        "        WHEN 1 THEN '7. Domingo'\n",
+        "    END AS dia_semana,\n",
+        "\n",
+        "    PMOD(DAYOFWEEK(trip_date) + 5, 7) + 1\n",
+        "        AS orden_dia\n",
+        "\n",
+        "FROM urban_mobility_dev.semantic.vw_hourly_trip_demand"
+      ]
+    },
+    {
+      "name": "67385f86",
+      "displayName": "station_availability_history",
+      "queryLines": [
+        "SELECT *\n",
+        "FROM urban_mobility_dev.semantic.vw_station_availability"
+      ]
+    },
+    {
+      "name": "39911d58",
+      "displayName": "latest_availability_kpis",
+      "queryLines": [
+        "SELECT *\n",
+        "FROM urban_mobility_dev.semantic.vw_station_availability\n",
+        "ORDER BY captured_at_utc DESC, capture_id DESC\n",
+        "LIMIT 1"
+      ]
+    },
+    {
+      "name": "81ebb85c",
+      "displayName": "latest_station_details",
+      "queryLines": [
+        "SELECT\n",
+        "    *,\n",
+        "\n",
+        "    CASE station_type\n",
+        "        WHEN 'classic' THEN 'Clásica'\n",
+        "        WHEN 'lightweight' THEN 'Ligera'\n",
+        "        ELSE 'Desconocida'\n",
+        "    END AS tipo_estacion,\n",
+        "\n",
+        "    CASE operational_classification\n",
+        "        WHEN 'fully_operational'\n",
+        "            THEN 'Totalmente operativa'\n",
+        "        WHEN 'renting_only'\n",
+        "            THEN 'Solo retiro'\n",
+        "        WHEN 'returning_only'\n",
+        "            THEN 'Solo devolución'\n",
+        "        WHEN 'installed_without_service'\n",
+        "            THEN 'Instalada sin servicio'\n",
+        "        WHEN 'not_installed'\n",
+        "            THEN 'No instalada'\n",
+        "        WHEN 'potential_inconsistency'\n",
+        "            THEN 'Posible inconsistencia'\n",
+        "        ELSE 'Desconocido'\n",
+        "    END AS estado_operativo,\n",
+        "\n",
+        "    CASE freshness_category\n",
+        "        WHEN 'missing' THEN 'Sin reporte'\n",
+        "        WHEN 'invalid_timestamp' THEN 'Fecha inválida'\n",
+        "        WHEN 'future_report' THEN 'Reporte futuro'\n",
+        "        WHEN 'up_to_1_minute' THEN 'Hasta 1 minuto'\n",
+        "        WHEN '1_to_5_minutes' THEN 'De 1 a 5 minutos'\n",
+        "        WHEN '5_to_60_minutes' THEN 'De 5 a 60 minutos'\n",
+        "        WHEN '1_to_24_hours' THEN 'De 1 a 24 horas'\n",
+        "        WHEN 'over_24_hours' THEN 'Más de 24 horas'\n",
+        "        ELSE 'Desconocido'\n",
+        "    END AS antiguedad_reporte,\n",
+        "\n",
+        "    CASE\n",
+        "        WHEN freshness_category = 'over_24_hours'\n",
+        "            THEN 'Reporte antiguo'\n",
+        "        WHEN freshness_category IS NULL\n",
+        "          OR freshness_category IN (\n",
+        "              'missing',\n",
+        "              'invalid_timestamp',\n",
+        "              'future_report'\n",
+        "          )\n",
+        "            THEN 'Frescura desconocida'\n",
+        "        WHEN is_renting_without_bikes = TRUE\n",
+        "            THEN 'Sin bicicletas para retiro'\n",
+        "        WHEN num_bikes_available > 0\n",
+        "            THEN 'Bicicletas reportadas'\n",
+        "        ELSE 'Otro estado'\n",
+        "    END AS estado_disponibilidad\n",
+        "\n",
+        "FROM urban_mobility_dev.semantic.vw_latest_station_status"
+      ]
+    },
+    {
+      "name": "fbbec366",
+      "displayName": "data_quality",
+      "queryLines": [
+        "SELECT\n",
+        "    *,\n",
+        "\n",
+        "    CASE dataset\n",
+        "        WHEN 'Divvy Trips'\n",
+        "            THEN 'Divvy — Viajes históricos'\n",
+        "\n",
+        "        WHEN 'GBFS Station Information'\n",
+        "            THEN 'GBFS — Información de estaciones'\n",
+        "\n",
+        "        WHEN 'GBFS Station Status'\n",
+        "            THEN 'GBFS — Estado de estaciones'\n",
+        "\n",
+        "        ELSE dataset\n",
+        "    END AS fuente_datos\n",
+        "\n",
+        "FROM urban_mobility_dev.semantic.vw_data_quality"
+      ],
+      "columns": [
+        {
+          "displayName": "Tasa global de registros válidos",
+          "description": "Tasa global de registros válidos: razón entre el total de registros válidos y el total evaluado, en escala 0 a 1 para formato porcentual nativo.",
+          "expression": "SUM(`valid_records`) * 1.0 / NULLIF(SUM(`total_records`), 0)"
+        }
+      ]
+    },
+    {
+      "name": "d07bc1ef",
+      "displayName": "station_mapping_coverage",
+      "queryLines": [
+        "SELECT\n",
+        "    *,\n",
+        "\n",
+        "    CASE endpoint_role\n",
+        "        WHEN 'origin' THEN 'Origen'\n",
+        "        WHEN 'destination' THEN 'Destino'\n",
+        "        ELSE 'Desconocido'\n",
+        "    END AS tipo_referencia,\n",
+        "\n",
+        "    CASE mapping_status\n",
+        "        WHEN 'candidate_match'\n",
+        "            THEN 'Correspondencia candidata'\n",
+        "\n",
+        "        WHEN 'ambiguous_match'\n",
+        "            THEN 'Correspondencia ambigua'\n",
+        "\n",
+        "        WHEN 'unmatched'\n",
+        "            THEN 'Sin coincidencia'\n",
+        "\n",
+        "        WHEN 'missing_id'\n",
+        "            THEN 'Sin identificador'\n",
+        "\n",
+        "        ELSE 'Desconocido'\n",
+        "    END AS estado_correspondencia\n",
+        "\n",
+        "FROM urban_mobility_dev.semantic.vw_station_mapping_coverage"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "76658242",
+      "displayName": "01. Demanda histórica",
+      "layout": [
+        {
+          "widget": {
+            "name": "encabezado",
+            "spec": {
+              "style": {
+                "fontColor": {
+                  "dark": "#FFFFFF",
+                  "light": "#102D3D"
+                }
+              },
+              "verticalAlign": "center",
+              "version": 1,
+              "widgetType": "text",
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "## Inteligencia de movilidad urbana\n",
+                    "**Chicago Divvy | Análisis histórico de la demanda**\n",
+                    "Comprende cómo, cuándo y quiénes utilizan el sistema de bicicletas compartidas."
+                  ]
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "filtro_periodo",
+            "queries": [
+              {
+                "name": "dashboards/01f1ee9dc0d118a68d1b7a933f407728/datasets/01f1ee9dcbe918aabc9aaab1e1905c58_trip_date",
+                "query": {
+                  "datasetName": "bedccc69",
+                  "fields": [
+                    {
+                      "name": "trip_date",
+                      "expression": "`trip_date`"
+                    },
+                    {
+                      "name": "trip_date_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1ee9dc0d118a68d1b7a933f407728/datasets/01f1ee9de50d180aaaae3c747f12e979_trip_date",
+                "query": {
+                  "datasetName": "93b7aaf6",
+                  "fields": [
+                    {
+                      "name": "trip_date",
+                      "expression": "`trip_date`"
+                    },
+                    {
+                      "name": "trip_date_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Periodo de análisis"
+              },
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "trip_date",
+                    "queryName": "dashboards/01f1ee9dc0d118a68d1b7a933f407728/datasets/01f1ee9dcbe918aabc9aaab1e1905c58_trip_date"
+                  },
+                  {
+                    "fieldName": "trip_date",
+                    "queryName": "dashboards/01f1ee9dc0d118a68d1b7a933f407728/datasets/01f1ee9de50d180aaaae3c747f12e979_trip_date"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filtro_tipo_usuario",
+            "queries": [
+              {
+                "name": "dashboards/01f1ee9dc0d118a68d1b7a933f407728/datasets/01f1ee9dcbe918aabc9aaab1e1905c58_tipo_usuario",
+                "query": {
+                  "datasetName": "bedccc69",
+                  "fields": [
+                    {
+                      "name": "tipo_usuario",
+                      "expression": "`tipo_usuario`"
+                    },
+                    {
+                      "name": "tipo_usuario_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1ee9dc0d118a68d1b7a933f407728/datasets/01f1ee9de50d180aaaae3c747f12e979_tipo_usuario",
+                "query": {
+                  "datasetName": "93b7aaf6",
+                  "fields": [
+                    {
+                      "name": "tipo_usuario",
+                      "expression": "`tipo_usuario`"
+                    },
+                    {
+                      "name": "tipo_usuario_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Tipo de usuario"
+              },
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "tipo_usuario",
+                    "queryName": "dashboards/01f1ee9dc0d118a68d1b7a933f407728/datasets/01f1ee9dcbe918aabc9aaab1e1905c58_tipo_usuario"
+                  },
+                  {
+                    "fieldName": "tipo_usuario",
+                    "queryName": "dashboards/01f1ee9dc0d118a68d1b7a933f407728/datasets/01f1ee9de50d180aaaae3c747f12e979_tipo_usuario"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 3,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filtro_tipo_bicicleta",
+            "queries": [
+              {
+                "name": "dashboards/01f1ee9dc0d118a68d1b7a933f407728/datasets/01f1ee9dcbe918aabc9aaab1e1905c58_tipo_bicicleta",
+                "query": {
+                  "datasetName": "bedccc69",
+                  "fields": [
+                    {
+                      "name": "tipo_bicicleta",
+                      "expression": "`tipo_bicicleta`"
+                    },
+                    {
+                      "name": "tipo_bicicleta_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "dashboards/01f1ee9dc0d118a68d1b7a933f407728/datasets/01f1ee9de50d180aaaae3c747f12e979_tipo_bicicleta",
+                "query": {
+                  "datasetName": "93b7aaf6",
+                  "fields": [
+                    {
+                      "name": "tipo_bicicleta",
+                      "expression": "`tipo_bicicleta`"
+                    },
+                    {
+                      "name": "tipo_bicicleta_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Tipo de bicicleta"
+              },
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "tipo_bicicleta",
+                    "queryName": "dashboards/01f1ee9dc0d118a68d1b7a933f407728/datasets/01f1ee9dcbe918aabc9aaab1e1905c58_tipo_bicicleta"
+                  },
+                  {
+                    "fieldName": "tipo_bicicleta",
+                    "queryName": "dashboards/01f1ee9dc0d118a68d1b7a933f407728/datasets/01f1ee9de50d180aaaae3c747f12e979_tipo_bicicleta"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 3,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_total_viajes",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bedccc69",
+                  "fields": [
+                    {
+                      "name": "sum(total_trips)",
+                      "expression": "SUM(`total_trips`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Total de viajes",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(total_trips)",
+                  "format": {
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "places": 1,
+                      "type": "max"
+                    },
+                    "type": "number-plain",
+                    "hideGroupSeparator": false
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_meses",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bedccc69",
+                  "fields": [
+                    {
+                      "name": "sum(total_trips)",
+                      "expression": "SUM(`total_trips`)"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`tipo_usuario` IN ('Ocasional')"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": "Viajes de usuarios ocasionales"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(total_trips)",
+                  "format": {
+                    "abbreviation": "none",
+                    "type": "number-plain",
+                    "hideGroupSeparator": false
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 5,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_miembros",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bedccc69",
+                  "fields": [
+                    {
+                      "name": "sum(total_trips)",
+                      "expression": "SUM(`total_trips`)"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`tipo_usuario` IN ('Miembro')"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Viajes de miembros",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(total_trips)",
+                  "format": {
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "places": 1,
+                      "type": "max"
+                    },
+                    "type": "number-plain",
+                    "hideGroupSeparator": false
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_electricas",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bedccc69",
+                  "fields": [
+                    {
+                      "name": "sum(total_trips)",
+                      "expression": "SUM(`total_trips`)"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`tipo_bicicleta` IN ('Eléctrica')"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Viajes en bicicletas eléctricas",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(total_trips)",
+                  "format": {
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "places": 1,
+                      "type": "max"
+                    },
+                    "type": "number-plain",
+                    "hideGroupSeparator": false
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 5,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "evolucion_mensual",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bedccc69",
+                  "fields": [
+                    {
+                      "name": "year_month",
+                      "expression": "`year_month`"
+                    },
+                    {
+                      "name": "sum(total_trips)",
+                      "expression": "SUM(`total_trips`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "title": {
+                  "value": "Evolución mensual de la demanda",
+                  "fields": []
+                },
+                "description": "Permite identificar cambios en el volumen de viajes entre meses."
+              },
+              "version": 3,
+              "mark": {
+                "colors": [
+                  "#00A99A"
+                ]
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "year_month",
+                  "axis": {
+                    "title": "Mes"
+                  },
+                  "displayName": "Mes",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(total_trips)",
+                  "axis": {
+                    "title": "Viajes"
+                  },
+                  "format": {
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "places": 1,
+                      "type": "max"
+                    },
+                    "type": "number-plain"
+                  },
+                  "displayName": "Viajes",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "label": {
+                  "display": {
+                    "type": "all"
+                  },
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 8,
+            "width": 6,
+            "height": 10
+          }
+        },
+        {
+          "widget": {
+            "name": "tendencia_diaria",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bedccc69",
+                  "fields": [
+                    {
+                      "name": "trip_date",
+                      "expression": "`trip_date`"
+                    },
+                    {
+                      "name": "sum(total_trips)",
+                      "expression": "SUM(`total_trips`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "title": {
+                  "value": "Tendencia diaria de viajes",
+                  "fields": []
+                },
+                "description": "Permite detectar fluctuaciones en la demanda a lo largo del tiempo."
+              },
+              "version": 3,
+              "mark": {
+                "colors": [
+                  "#3678C7"
+                ],
+                "lineShape": "smooth",
+                "size": 1
+              },
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "trip_date",
+                  "axis": {
+                    "title": "Fecha"
+                  },
+                  "displayName": "Fecha",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(total_trips)",
+                  "axis": {
+                    "title": "Viajes"
+                  },
+                  "format": {
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "places": 1,
+                      "type": "max"
+                    },
+                    "type": "number-plain"
+                  },
+                  "displayName": "Viajes",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 8,
+            "width": 6,
+            "height": 10
+          }
+        },
+        {
+          "widget": {
+            "name": "composicion_usuarios",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bedccc69",
+                  "fields": [
+                    {
+                      "name": "sum(total_trips)",
+                      "expression": "SUM(`total_trips`)"
+                    },
+                    {
+                      "name": "tipo_usuario",
+                      "expression": "`tipo_usuario`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "title": {
+                  "value": "Composición de usuarios",
+                  "fields": []
+                },
+                "description": "Permite comprender la participación de miembros y usuarios ocasionales."
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "sum(total_trips)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Viajes"
+                },
+                "color": {
+                  "fieldName": "tipo_usuario",
+                  "displayName": "Tipo de usuario",
+                  "scale": {
+                    "mappings": [
+                      {
+                        "color": "#00A99A",
+                        "value": "Miembro"
+                      },
+                      {
+                        "color": "#3678C7",
+                        "value": "Ocasional"
+                      },
+                      {
+                        "color": "#F0A23B",
+                        "value": "Otro"
+                      }
+                    ],
+                    "type": "categorical"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 18,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "preferencia_bicicleta",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bedccc69",
+                  "fields": [
+                    {
+                      "name": "sum(total_trips)",
+                      "expression": "SUM(`total_trips`)"
+                    },
+                    {
+                      "name": "tipo_bicicleta",
+                      "expression": "`tipo_bicicleta`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "title": {
+                  "value": "Preferencia de bicicleta",
+                  "fields": []
+                },
+                "description": "Permite identificar la distribución de viajes según el tipo de bicicleta."
+              },
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "sum(total_trips)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Viajes"
+                },
+                "color": {
+                  "fieldName": "tipo_bicicleta",
+                  "displayName": "Tipo de bicicleta",
+                  "scale": {
+                    "mappings": [
+                      {
+                        "color": "#00A99A",
+                        "value": "Eléctrica"
+                      },
+                      {
+                        "color": "#3678C7",
+                        "value": "Clásica"
+                      },
+                      {
+                        "color": "#F0A23B",
+                        "value": "Otra"
+                      }
+                    ],
+                    "type": "categorical"
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 18,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "demanda_por_hora",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "93b7aaf6",
+                  "fields": [
+                    {
+                      "name": "trip_hour",
+                      "expression": "`trip_hour`"
+                    },
+                    {
+                      "name": "sum(total_trips)",
+                      "expression": "SUM(`total_trips`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "title": {
+                  "value": "Demanda de viajes por hora",
+                  "fields": []
+                },
+                "description": "Permite identificar las horas de mayor actividad del sistema."
+              },
+              "version": 3,
+              "mark": {
+                "colors": [
+                  "#00A99A"
+                ]
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "trip_hour",
+                  "axis": {
+                    "title": "Hora del día"
+                  },
+                  "displayName": "Hora del día",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(total_trips)",
+                  "axis": {
+                    "title": "Viajes"
+                  },
+                  "format": {
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "places": 1,
+                      "type": "max"
+                    },
+                    "type": "number-plain"
+                  },
+                  "displayName": "Viajes",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 24,
+            "width": 6,
+            "height": 10
+          }
+        },
+        {
+          "widget": {
+            "name": "nota_metodologica",
+            "spec": {
+              "style": {
+                "fontColor": {
+                  "dark": "#91AABA",
+                  "light": "#5A6B78"
+                }
+              },
+              "verticalAlign": "center",
+              "version": 1,
+              "widgetType": "text",
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "*Fuente: Divvy Trip History | Chicago. Procesamiento mediante Databricks Lakehouse, Delta Lake y dbt. Los indicadores corresponden a viajes históricos válidos. Las horas representan los horarios locales reportados por la fuente.*"
+                  ]
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 34,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "mapa_calor_dia_hora",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "93b7aaf6",
+                  "fields": [
+                    {
+                      "name": "sum(total_trips)",
+                      "expression": "SUM(`total_trips`)"
+                    },
+                    {
+                      "name": "trip_hour",
+                      "expression": "`trip_hour`"
+                    },
+                    {
+                      "name": "dia_semana",
+                      "expression": "`dia_semana`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": true,
+                "title": {
+                  "value": "Patrones de demanda por día y hora",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Permite identificar patrones de movilidad según el día y la hora.",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "heatmap",
+              "encodings": {
+                "x": {
+                  "fieldName": "trip_hour",
+                  "axis": {
+                    "title": "Hora del día",
+                    "labelAngle": 0
+                  },
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "dia_semana",
+                  "displayName": "Día de la semana",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "color": {
+                  "fieldName": "sum(total_trips)",
+                  "displayName": "Viajes",
+                  "scale": {
+                    "colorRamp": {
+                      "colors": {
+                        "end": "#7CEBDD",
+                        "start": "#1B4A50"
+                      },
+                      "mode": "custom-sequential"
+                    },
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 24,
+            "width": 6,
+            "height": 10
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "fa880b92",
+      "displayName": "02. Operaciones y disponibilidad",
+      "layout": [
+        {
+          "widget": {
+            "name": "encabezado",
+            "spec": {
+              "style": {
+                "fontColor": {
+                  "dark": "#FFFFFF",
+                  "light": "#102D3D"
+                }
+              },
+              "verticalAlign": "center",
+              "version": 1,
+              "widgetType": "text",
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "## Operaciones y disponibilidad\n",
+                    "**Chicago Divvy | Inteligencia operativa de movilidad urbana**\n",
+                    "Monitorea el inventario reportado, la disponibilidad de estaciones y la antigüedad de las observaciones."
+                  ]
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 8,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_ultima_captura",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "39911d58",
+                  "fields": [
+                    {
+                      "name": "max(captured_at_utc)",
+                      "expression": "MAX(`captured_at_utc`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": false,
+                "showTitle": true,
+                "title": "Última captura procesada (UTC)"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(captured_at_utc)",
+                  "format": {
+                    "date": "year-month-day",
+                    "time": "locale-hour-minute",
+                    "type": "date-time"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 0,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_estaciones_observadas",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "39911d58",
+                  "fields": [
+                    {
+                      "name": "max(stations_observed)",
+                      "expression": "MAX(`stations_observed`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": false,
+                "showTitle": true,
+                "title": "Estaciones observadas"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(stations_observed)",
+                  "format": {
+                    "abbreviation": "none",
+                    "hideGroupSeparator": false,
+                    "type": "number-plain"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_bicicletas_disponibles",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "39911d58",
+                  "fields": [
+                    {
+                      "name": "max(reported_bikes_available)",
+                      "expression": "MAX(`reported_bikes_available`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": false,
+                "showTitle": true,
+                "title": "Bicicletas disponibles reportadas"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(reported_bikes_available)",
+                  "format": {
+                    "abbreviation": "none",
+                    "hideGroupSeparator": false,
+                    "type": "number-plain"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 3,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_electricas_disponibles",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "39911d58",
+                  "fields": [
+                    {
+                      "name": "max(reported_ebikes_available)",
+                      "expression": "MAX(`reported_ebikes_available`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": false,
+                "showTitle": true,
+                "title": "Bicicletas eléctricas disponibles"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(reported_ebikes_available)",
+                  "format": {
+                    "abbreviation": "none",
+                    "hideGroupSeparator": false,
+                    "type": "number-plain"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 3,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_espacios_disponibles",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "39911d58",
+                  "fields": [
+                    {
+                      "name": "max(reported_docks_available)",
+                      "expression": "MAX(`reported_docks_available`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": false,
+                "showTitle": true,
+                "title": "Espacios disponibles"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(reported_docks_available)",
+                  "format": {
+                    "abbreviation": "none",
+                    "hideGroupSeparator": false,
+                    "type": "number-plain"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_estaciones_sin_bicicletas_pct",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "39911d58",
+                  "fields": [
+                    {
+                      "name": "max(renting_stations_without_bikes_pct)",
+                      "expression": "MAX(`renting_stations_without_bikes_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": false,
+                "showTitle": true,
+                "title": "Estaciones sin bicicletas para retiro (%)"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(renting_stations_without_bikes_pct)",
+                  "format": {
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "exact"
+                    },
+                    "hideGroupSeparator": false,
+                    "type": "number-plain"
+                  },
+                  "formatTemplate": "{{ @formatted }}%",
+                  "style": {
+                    "foreground": "#F0A23B"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 6,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_reportes_antiguos_pct",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "39911d58",
+                  "fields": [
+                    {
+                      "name": "max(old_reports_pct)",
+                      "expression": "MAX(`old_reports_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": false,
+                "showTitle": true,
+                "title": "Reportes de más de 24 horas (%)"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(old_reports_pct)",
+                  "format": {
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "exact"
+                    },
+                    "hideGroupSeparator": false,
+                    "type": "number-plain"
+                  },
+                  "formatTemplate": "{{ @formatted }}%",
+                  "style": {
+                    "foreground": "#F0A23B"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 6,
+            "width": 4,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "mapa_disponibilidad",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "81ebb85c",
+                  "fields": [
+                    {
+                      "name": "estado_disponibilidad",
+                      "expression": "`estado_disponibilidad`"
+                    },
+                    {
+                      "name": "latitude",
+                      "expression": "`latitude`"
+                    },
+                    {
+                      "name": "longitude",
+                      "expression": "`longitude`"
+                    },
+                    {
+                      "name": "station_name",
+                      "expression": "`station_name`"
+                    },
+                    {
+                      "name": "station_id",
+                      "expression": "`station_id`"
+                    },
+                    {
+                      "name": "tipo_estacion",
+                      "expression": "`tipo_estacion`"
+                    },
+                    {
+                      "name": "estado_operativo",
+                      "expression": "`estado_operativo`"
+                    },
+                    {
+                      "name": "num_bikes_available",
+                      "expression": "`num_bikes_available`"
+                    },
+                    {
+                      "name": "num_ebikes_available",
+                      "expression": "`num_ebikes_available`"
+                    },
+                    {
+                      "name": "num_docks_available",
+                      "expression": "`num_docks_available`"
+                    },
+                    {
+                      "name": "antiguedad_reporte",
+                      "expression": "`antiguedad_reporte`"
+                    },
+                    {
+                      "name": "captured_at_utc",
+                      "expression": "`captured_at_utc`"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`latitude` IS NOT NULL AND `longitude` IS NOT NULL AND `latitude` BETWEEN -90 AND 90 AND `longitude` BETWEEN -180 AND 180"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "value": "Mapa de disponibilidad de estaciones",
+                  "fields": []
+                },
+                "description": {
+                  "fields": [],
+                  "value": "Identifica la distribución geográfica de las estaciones según la disponibilidad reportada y la antigüedad de sus observaciones."
+                }
+              },
+              "version": 2,
+              "mark": {
+                "opacity": 0.85,
+                "shape": "circle",
+                "size": -2.9
+              },
+              "widgetType": "symbol-map",
+              "encodings": {
+                "coordinates": {
+                  "coordinateType": "longitude-latitude",
+                  "latitude": {
+                    "fieldName": "latitude"
+                  },
+                  "longitude": {
+                    "fieldName": "longitude"
+                  }
+                },
+                "color": {
+                  "fieldName": "estado_disponibilidad",
+                  "legend": {
+                    "title": "Condición de disponibilidad"
+                  },
+                  "displayName": "Condición",
+                  "scale": {
+                    "mappings": [
+                      {
+                        "color": "#00A99A",
+                        "value": "Bicicletas reportadas"
+                      },
+                      {
+                        "color": "#E05D68",
+                        "value": "Sin bicicletas para retiro"
+                      },
+                      {
+                        "color": "#F0A23B",
+                        "value": "Reporte antiguo"
+                      },
+                      {
+                        "color": "#64748B",
+                        "value": "Frescura desconocida"
+                      },
+                      {
+                        "color": "#3678C7",
+                        "value": "Otro estado"
+                      }
+                    ],
+                    "type": "categorical"
+                  }
+                },
+                "extra": [
+                  {
+                    "fieldName": "station_name",
+                    "displayName": "Estación"
+                  },
+                  {
+                    "fieldName": "station_id",
+                    "displayName": "ID de estación"
+                  },
+                  {
+                    "fieldName": "tipo_estacion",
+                    "displayName": "Tipo de estación"
+                  },
+                  {
+                    "fieldName": "estado_operativo",
+                    "displayName": "Estado operativo"
+                  },
+                  {
+                    "fieldName": "num_bikes_available",
+                    "displayName": "Bicicletas disponibles"
+                  },
+                  {
+                    "fieldName": "num_ebikes_available",
+                    "displayName": "Bicicletas eléctricas"
+                  },
+                  {
+                    "fieldName": "num_docks_available",
+                    "displayName": "Espacios disponibles"
+                  },
+                  {
+                    "fieldName": "antiguedad_reporte",
+                    "displayName": "Antigüedad del reporte"
+                  },
+                  {
+                    "fieldName": "captured_at_utc",
+                    "format": {
+                      "date": "year-month-day",
+                      "time": "locale-hour-minute",
+                      "type": "date-time"
+                    },
+                    "displayName": "Última captura (UTC)"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 9,
+            "width": 12,
+            "height": 12
+          }
+        },
+        {
+          "widget": {
+            "name": "evolucion_inventario",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "67385f86",
+                  "fields": [
+                    {
+                      "name": "captured_at_utc",
+                      "expression": "`captured_at_utc`"
+                    },
+                    {
+                      "name": "max(reported_bikes_available)",
+                      "expression": "MAX(`reported_bikes_available`)"
+                    },
+                    {
+                      "name": "max(reported_ebikes_available)",
+                      "expression": "MAX(`reported_ebikes_available`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Evolución del inventario reportado",
+                "description": {
+                  "fields": [],
+                  "value": "Permite observar cómo evoluciona el inventario reportado entre capturas sucesivas."
+                }
+              },
+              "version": 3,
+              "mark": {
+                "colors": [
+                  "#00A99A",
+                  "#3678C7"
+                ],
+                "lineShape": "smooth",
+                "size": 1
+              },
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "captured_at_utc",
+                  "axis": {
+                    "title": "Fecha y hora de captura (UTC)"
+                  },
+                  "displayName": "Fecha y hora de captura (UTC)",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "axis": {
+                    "title": "Inventario reportado"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "max(reported_bikes_available)",
+                      "displayName": "Bicicletas disponibles reportadas"
+                    },
+                    {
+                      "fieldName": "max(reported_ebikes_available)",
+                      "displayName": "Bicicletas eléctricas reportadas"
+                    }
+                  ],
+                  "format": {
+                    "abbreviation": "compact",
+                    "decimalPlaces": {
+                      "places": 1,
+                      "type": "max"
+                    },
+                    "type": "number-plain"
+                  },
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "legend": {
+                    "position": "right",
+                    "title": "Serie"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 21,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "evolucion_sin_disponibilidad",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "67385f86",
+                  "fields": [
+                    {
+                      "name": "captured_at_utc",
+                      "expression": "`captured_at_utc`"
+                    },
+                    {
+                      "name": "max(stations_without_bikes)",
+                      "expression": "MAX(`stations_without_bikes`)"
+                    },
+                    {
+                      "name": "max(stations_without_docks)",
+                      "expression": "MAX(`stations_without_docks`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Evolución de estaciones sin disponibilidad",
+                "description": {
+                  "fields": [],
+                  "value": "Permite observar la evolución de estaciones sin bicicletas para retiro y sin espacios de devolución entre capturas sucesivas."
+                }
+              },
+              "version": 3,
+              "mark": {
+                "colors": [
+                  "#F0A23B",
+                  "#3678C7"
+                ],
+                "lineShape": "smooth",
+                "size": 1
+              },
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "captured_at_utc",
+                  "axis": {
+                    "title": "Fecha y hora de captura (UTC)"
+                  },
+                  "displayName": "Fecha y hora de captura (UTC)",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "axis": {
+                    "title": "Estaciones"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "max(stations_without_bikes)",
+                      "displayName": "Estaciones sin bicicletas"
+                    },
+                    {
+                      "fieldName": "max(stations_without_docks)",
+                      "displayName": "Estaciones sin espacios"
+                    }
+                  ],
+                  "format": {
+                    "abbreviation": "none",
+                    "hideGroupSeparator": false,
+                    "type": "number-plain"
+                  },
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "legend": {
+                    "position": "right",
+                    "title": "Serie"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 21,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "distribucion_estado_operativo",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "81ebb85c",
+                  "fields": [
+                    {
+                      "name": "estado_operativo",
+                      "expression": "`estado_operativo`"
+                    },
+                    {
+                      "name": "station_id",
+                      "expression": "COUNT(DISTINCT `station_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "value": "Distribución del estado operativo",
+                  "fields": []
+                },
+                "description": {
+                  "fields": [],
+                  "value": "Cantidad de estaciones según su clasificación operativa en la última captura."
+                }
+              },
+              "version": 1,
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "\n{\n  \"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\",\n  \"data\": {\n    \"name\": \"databricks_query\"\n  },\n  \"width\": \"container\",\n  \"height\": 150,\n  \"background\": \"transparent\",\n  \"autosize\": {\n    \"type\": \"fit-x\",\n    \"contains\": \"padding\",\n    \"resize\": true\n  },\n  \"padding\": {\n    \"left\": 10,\n    \"right\": 45,\n    \"top\": 10,\n    \"bottom\": 15\n  },\n  \"encoding\": {\n    \"y\": {\n      \"field\": \"estado_operativo\",\n      \"type\": \"nominal\",\n      \"title\": null,\n      \"sort\": \"-x\",\n      \"axis\": {\n        \"labelColor\": \"#FFFFFF\",\n        \"labelFontSize\": 11,\n        \"labelLimit\": 220,\n        \"labelPadding\": 10,\n        \"domain\": false,\n        \"ticks\": false\n      }\n    },\n    \"x\": {\n      \"field\": \"station_id\",\n      \"type\": \"quantitative\",\n      \"title\": \"Estaciones\",\n      \"scale\": {\n        \"zero\": true,\n        \"nice\": true\n      },\n      \"axis\": {\n        \"labelColor\": \"#91AABA\",\n        \"titleColor\": \"#91AABA\",\n        \"labelFontSize\": 11,\n        \"format\": \",.0f\",\n        \"tickCount\": 5,\n        \"grid\": true,\n        \"gridColor\": \"#29404D\",\n        \"domain\": false,\n        \"ticks\": false\n      }\n    }\n  },\n  \"layer\": [\n    {\n      \"mark\": {\n        \"type\": \"bar\",\n        \"size\": 28,\n        \"cornerRadius\": 14\n      },\n      \"encoding\": {\n        \"color\": {\n          \"condition\": [\n            {\n              \"test\": \"datum.estado_operativo === 'Totalmente operativa'\",\n              \"value\": \"#00A99A\"\n            },\n            {\n              \"test\": \"datum.estado_operativo === 'Instalada sin servicio'\",\n              \"value\": \"#F0A23B\"\n            },\n            {\n              \"test\": \"datum.estado_operativo === 'No instalada'\",\n              \"value\": \"#E05D68\"\n            }\n          ],\n          \"value\": \"#64748B\"\n        },\n        \"tooltip\": [\n          {\n            \"field\": \"estado_operativo\",\n            \"type\": \"nominal\",\n            \"title\": \"Estado operativo\"\n          },\n          {\n            \"field\": \"station_id\",\n            \"type\": \"quantitative\",\n            \"title\": \"Estaciones\",\n            \"format\": \",.0f\"\n          }\n        ]\n      }\n    },\n    {\n      \"mark\": {\n        \"type\": \"text\",\n        \"align\": \"left\",\n        \"baseline\": \"middle\",\n        \"dx\": 7,\n        \"fontSize\": 12,\n        \"fontWeight\": \"bold\",\n        \"color\": \"#FFFFFF\"\n      },\n      \"encoding\": {\n        \"text\": {\n          \"field\": \"station_id\",\n          \"type\": \"quantitative\",\n          \"format\": \",.0f\"\n        }\n      }\n    }\n  ],\n  \"config\": {\n    \"font\": \"Inter\",\n    \"view\": {\n      \"stroke\": null\n    }\n  }\n}\n"
+              },
+              "disableDefaultInteractivity": true,
+              "widgetType": "custom-vega-viz",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "estado_operativo"
+                  },
+                  {
+                    "fieldName": "station_id"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 29,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "antiguedad_reportes",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "81ebb85c",
+                  "fields": [
+                    {
+                      "name": "antiguedad_reporte",
+                      "expression": "`antiguedad_reporte`"
+                    },
+                    {
+                      "name": "station_id",
+                      "expression": "COUNT(DISTINCT `station_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "value": "Antigüedad de los reportes",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Permite evaluar la antigüedad de la información reportada por cada estación al momento de la captura. Los reportes antiguos no necesariamente indican fallos físicos de las estaciones.",
+                  "fields": []
+                }
+              },
+              "version": 1,
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "\n{\n  \"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\",\n  \"data\": {\n    \"name\": \"databricks_query\"\n  },\n  \"width\": \"container\",\n  \"height\": 230,\n  \"background\": \"transparent\",\n  \"autosize\": {\n    \"type\": \"fit-x\",\n    \"contains\": \"padding\",\n    \"resize\": true\n  },\n  \"padding\": {\n    \"left\": 10,\n    \"right\": 40,\n    \"top\": 10,\n    \"bottom\": 15\n  },\n  \"encoding\": {\n    \"y\": {\n      \"field\": \"antiguedad_reporte\",\n      \"type\": \"nominal\",\n      \"title\": null,\n      \"sort\": [\n        \"Hasta 1 minuto\",\n        \"De 1 a 5 minutos\",\n        \"De 5 a 60 minutos\",\n        \"De 1 a 24 horas\",\n        \"Más de 24 horas\",\n        \"Sin reporte\",\n        \"Fecha inválida\",\n        \"Reporte futuro\",\n        \"Desconocido\"\n      ],\n      \"axis\": {\n        \"labelColor\": \"#FFFFFF\",\n        \"labelFontSize\": 11,\n        \"labelLimit\": 200,\n        \"labelPadding\": 10,\n        \"domain\": false,\n        \"ticks\": false\n      }\n    },\n    \"x\": {\n      \"field\": \"station_id\",\n      \"type\": \"quantitative\",\n      \"title\": \"Estaciones\",\n      \"scale\": {\n        \"zero\": true,\n        \"nice\": true\n      },\n      \"axis\": {\n        \"labelColor\": \"#91AABA\",\n        \"titleColor\": \"#91AABA\",\n        \"labelFontSize\": 11,\n        \"format\": \",.0f\",\n        \"tickCount\": 5,\n        \"grid\": true,\n        \"gridColor\": \"#29404D\",\n        \"domain\": false,\n        \"ticks\": false\n      }\n    }\n  },\n  \"layer\": [\n    {\n      \"mark\": {\n        \"type\": \"bar\",\n        \"size\": 28,\n        \"cornerRadius\": 14\n      },\n      \"encoding\": {\n        \"color\": {\n          \"condition\": [\n            {\n              \"test\": \"datum.antiguedad_reporte === 'Más de 24 horas'\",\n              \"value\": \"#F0A23B\"\n            },\n            {\n              \"test\": \"indexof(['Sin reporte', 'Fecha inválida', 'Reporte futuro', 'Desconocido'], datum.antiguedad_reporte) >= 0\",\n              \"value\": \"#64748B\"\n            }\n          ],\n          \"value\": \"#00A99A\"\n        },\n        \"tooltip\": [\n          {\n            \"field\": \"antiguedad_reporte\",\n            \"type\": \"nominal\",\n            \"title\": \"Antigüedad del reporte\"\n          },\n          {\n            \"field\": \"station_id\",\n            \"type\": \"quantitative\",\n            \"title\": \"Estaciones\",\n            \"format\": \",.0f\"\n          }\n        ]\n      }\n    },\n    {\n      \"mark\": {\n        \"type\": \"text\",\n        \"align\": \"left\",\n        \"baseline\": \"middle\",\n        \"dx\": 7,\n        \"fontSize\": 12,\n        \"fontWeight\": \"bold\",\n        \"color\": \"#FFFFFF\"\n      },\n      \"encoding\": {\n        \"text\": {\n          \"field\": \"station_id\",\n          \"type\": \"quantitative\",\n          \"format\": \",.0f\"\n        }\n      }\n    }\n  ],\n  \"config\": {\n    \"font\": \"Inter\",\n    \"view\": {\n      \"stroke\": null\n    }\n  }\n}\n"
+              },
+              "disableDefaultInteractivity": true,
+              "widgetType": "custom-vega-viz",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "antiguedad_reporte"
+                  },
+                  {
+                    "fieldName": "station_id"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 29,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "tabla_atencion",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "81ebb85c",
+                  "fields": [
+                    {
+                      "name": "station_name",
+                      "expression": "`station_name`"
+                    },
+                    {
+                      "name": "tipo_estacion",
+                      "expression": "`tipo_estacion`"
+                    },
+                    {
+                      "name": "estado_operativo",
+                      "expression": "`estado_operativo`"
+                    },
+                    {
+                      "name": "num_bikes_available",
+                      "expression": "`num_bikes_available`"
+                    },
+                    {
+                      "name": "num_ebikes_available",
+                      "expression": "`num_ebikes_available`"
+                    },
+                    {
+                      "name": "num_docks_available",
+                      "expression": "`num_docks_available`"
+                    },
+                    {
+                      "name": "antiguedad_reporte",
+                      "expression": "`antiguedad_reporte`"
+                    },
+                    {
+                      "name": "estado_disponibilidad",
+                      "expression": "`estado_disponibilidad`"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`is_renting_without_bikes` = true OR `is_returning_without_docks` = true OR `freshness_category` IN ('over_24_hours')"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "value": "Estaciones que requieren atención",
+                  "fields": []
+                },
+                "description": {
+                  "fields": [],
+                  "value": "Incluye estaciones sin bicicletas para retiro, sin espacios de devolución o con reportes de más de 24 horas."
+                }
+              },
+              "rowsPerPage": 10,
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "station_name",
+                    "headerAlignment": "left",
+                    "columnWidth": 199,
+                    "displayName": "Estación"
+                  },
+                  {
+                    "fieldName": "tipo_estacion",
+                    "headerAlignment": "left",
+                    "displayName": "Tipo de estación"
+                  },
+                  {
+                    "fieldName": "estado_operativo",
+                    "headerAlignment": "left",
+                    "displayName": "Estado operativo"
+                  },
+                  {
+                    "fieldName": "num_bikes_available",
+                    "headerAlignment": "right",
+                    "displayName": "Bicicletas"
+                  },
+                  {
+                    "fieldName": "num_ebikes_available",
+                    "headerAlignment": "right",
+                    "displayName": "Eléctricas"
+                  },
+                  {
+                    "fieldName": "num_docks_available",
+                    "headerAlignment": "right",
+                    "displayName": "Espacios"
+                  },
+                  {
+                    "fieldName": "antiguedad_reporte",
+                    "headerAlignment": "left",
+                    "displayName": "Antigüedad del reporte"
+                  },
+                  {
+                    "fieldName": "estado_disponibilidad",
+                    "headerAlignment": "left",
+                    "displayName": "Condición"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 37,
+            "width": 12,
+            "height": 10
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "2e4ad4be",
+      "displayName": "03. Calidad y cobertura de datos",
+      "layout": [
+        {
+          "widget": {
+            "name": "encabezado",
+            "spec": {
+              "style": {
+                "fontColor": {
+                  "dark": "#FFFFFF",
+                  "light": "#102D3D"
+                }
+              },
+              "verticalAlign": "center",
+              "version": 1,
+              "widgetType": "text",
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "## Calidad y cobertura de datos\n",
+                    "**Chicago Divvy | Confiabilidad del Lakehouse**\n",
+                    "Evalúa la integridad de los registros, la frescura de las observaciones y la cobertura de integración entre las fuentes Divvy y GBFS."
+                  ]
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_registros_evaluados",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fbbec366",
+                  "fields": [
+                    {
+                      "name": "sum(total_records)",
+                      "expression": "SUM(`total_records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": false,
+                "showTitle": true,
+                "title": "Registros evaluados"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(total_records)",
+                  "format": {
+                    "abbreviation": "none",
+                    "hideGroupSeparator": false,
+                    "type": "number-plain"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 3,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_registros_validos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fbbec366",
+                  "fields": [
+                    {
+                      "name": "sum(valid_records)",
+                      "expression": "SUM(`valid_records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": false,
+                "showTitle": true,
+                "title": "Registros válidos"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(valid_records)",
+                  "format": {
+                    "abbreviation": "none",
+                    "hideGroupSeparator": false,
+                    "type": "number-plain"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 3,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_registros_cuarentena",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fbbec366",
+                  "fields": [
+                    {
+                      "name": "sum(quarantined_records)",
+                      "expression": "SUM(`quarantined_records`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": false,
+                "showTitle": true,
+                "title": "Registros en cuarentena"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(quarantined_records)",
+                  "format": {
+                    "abbreviation": "none",
+                    "hideGroupSeparator": false,
+                    "type": "number-plain"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 3,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_tasa_validos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fbbec366",
+                  "fields": [
+                    {
+                      "name": "measure(Tasa global de registros válidos)",
+                      "expression": "MEASURE(`Tasa global de registros válidos`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": false,
+                "showTitle": true,
+                "title": "Tasa de registros válidos"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Tasa global de registros válidos)",
+                  "format": {
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "exact"
+                    },
+                    "type": "number-percent"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 3,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "calidad_por_fuente",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fbbec366",
+                  "fields": [
+                    {
+                      "name": "fuente_datos",
+                      "expression": "`fuente_datos`"
+                    },
+                    {
+                      "name": "valid_records_pct",
+                      "expression": "MAX(`valid_records_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "value": "Tasa de registros válidos por fuente",
+                  "fields": []
+                },
+                "description": {
+                  "fields": [],
+                  "value": "Un 100% de registros válidos representa exclusivamente las reglas críticas implementadas en el MVP y no implica ausencia absoluta de problemas."
+                }
+              },
+              "version": 1,
+              "jsonSpec": {
+                "type": "vega-lite",
+                "spec": "\n{\n  \"$schema\": \"https://vega.github.io/schema/vega-lite/v6.json\",\n\n  \"data\": {\n    \"name\": \"databricks_query\"\n  },\n\n  \"width\": \"container\",\n  \"height\": 180,\n\n  \"autosize\": {\n    \"type\": \"fit-x\",\n    \"contains\": \"padding\",\n    \"resize\": true\n  },\n\n  \"padding\": {\n    \"left\": 10,\n    \"right\": 25,\n    \"top\": 10,\n    \"bottom\": 15\n  },\n\n  \"background\": \"transparent\",\n\n  \"transform\": [\n    {\n      \"calculate\": \"format(datum.valid_records_pct, '.2f') + '%'\",\n      \"as\": \"percentage_label\"\n    }\n  ],\n\n  \"encoding\": {\n\n    \"y\": {\n      \"field\": \"fuente_datos\",\n      \"type\": \"nominal\",\n      \"title\": null,\n\n      \"sort\": [\n        \"Divvy — Viajes históricos\",\n        \"GBFS — Información de estaciones\",\n        \"GBFS — Estado de estaciones\"\n      ],\n\n      \"scale\": {\n        \"paddingInner\": 0.25,\n        \"paddingOuter\": 0.15\n      },\n\n      \"axis\": {\n        \"labelColor\": \"#FFFFFF\",\n        \"labelFontSize\": 12,\n        \"labelLimit\": 300,\n        \"labelPadding\": 12,\n        \"domain\": false,\n        \"ticks\": false\n      }\n    },\n\n    \"x\": {\n      \"field\": \"valid_records_pct\",\n      \"type\": \"quantitative\",\n      \"title\": \"Tasa de registros válidos\",\n\n      \"scale\": {\n        \"domain\": [0, 100],\n        \"nice\": false\n      },\n\n      \"axis\": {\n        \"orient\": \"bottom\",\n        \"labels\": true,\n        \"values\": [0, 25, 50, 75, 100],\n        \"labelExpr\": \"datum.value + '%'\",\n        \"labelColor\": \"#91AABA\",\n        \"labelFontSize\": 11,\n        \"labelPadding\": 8,\n        \"titleColor\": \"#91AABA\",\n        \"titleFontSize\": 11,\n        \"titlePadding\": 12,\n        \"grid\": true,\n        \"gridColor\": \"#29404D\",\n        \"gridOpacity\": 0.6,\n        \"domain\": false,\n        \"ticks\": false\n      }\n    }\n  },\n\n  \"layer\": [\n\n    {\n      \"mark\": {\n        \"type\": \"bar\",\n        \"size\": 28,\n        \"cornerRadius\": 14,\n        \"color\": \"#00A99A\"\n      },\n\n      \"encoding\": {\n        \"tooltip\": [\n          {\n            \"field\": \"fuente_datos\",\n            \"type\": \"nominal\",\n            \"title\": \"Fuente\"\n          },\n          {\n            \"field\": \"percentage_label\",\n            \"type\": \"nominal\",\n            \"title\": \"Registros válidos\"\n          }\n        ]\n      }\n    },\n\n    {\n      \"mark\": {\n        \"type\": \"text\",\n        \"align\": \"right\",\n        \"baseline\": \"middle\",\n        \"dx\": -12,\n        \"fontSize\": 12,\n        \"fontWeight\": \"bold\",\n        \"color\": \"#0C1924\"\n      },\n\n      \"encoding\": {\n        \"text\": {\n          \"field\": \"percentage_label\",\n          \"type\": \"nominal\"\n        }\n      }\n    }\n  ],\n\n  \"config\": {\n    \"view\": {\n      \"stroke\": null\n    },\n    \"font\": \"Inter\"\n  }\n}\n"
+              },
+              "widgetType": "custom-vega-viz",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "fuente_datos"
+                  },
+                  {
+                    "fieldName": "valid_records_pct"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 6,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "tabla_resumen_calidad",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "fbbec366",
+                  "fields": [
+                    {
+                      "name": "fuente_datos",
+                      "expression": "`fuente_datos`"
+                    },
+                    {
+                      "name": "total_records",
+                      "expression": "`total_records`"
+                    },
+                    {
+                      "name": "valid_records",
+                      "expression": "`valid_records`"
+                    },
+                    {
+                      "name": "quarantined_records",
+                      "expression": "`quarantined_records`"
+                    },
+                    {
+                      "name": "valid_records_pct",
+                      "expression": "`valid_records_pct`"
+                    },
+                    {
+                      "name": "quarantine_pct",
+                      "expression": "`quarantine_pct`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "orders": [
+                    {
+                      "direction": "ASC",
+                      "expression": "`fuente_datos`"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "value": "Resumen de controles de calidad",
+                  "fields": []
+                },
+                "description": {
+                  "fields": [],
+                  "value": "Representa exclusivamente las reglas críticas implementadas en el MVP."
+                }
+              },
+              "rowsPerPage": 10,
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "fuente_datos",
+                    "headerAlignment": "left",
+                    "displayName": "Fuente"
+                  },
+                  {
+                    "fieldName": "total_records",
+                    "format": {
+                      "abbreviation": "none",
+                      "hideGroupSeparator": false,
+                      "type": "number-plain"
+                    },
+                    "headerAlignment": "right",
+                    "displayName": "Registros evaluados"
+                  },
+                  {
+                    "fieldName": "valid_records",
+                    "format": {
+                      "abbreviation": "none",
+                      "hideGroupSeparator": false,
+                      "type": "number-plain"
+                    },
+                    "headerAlignment": "right",
+                    "displayName": "Registros válidos"
+                  },
+                  {
+                    "fieldName": "quarantined_records",
+                    "format": {
+                      "abbreviation": "none",
+                      "hideGroupSeparator": false,
+                      "type": "number-plain"
+                    },
+                    "headerAlignment": "right",
+                    "displayName": "Registros en cuarentena"
+                  },
+                  {
+                    "fieldName": "valid_records_pct",
+                    "format": {
+                      "abbreviation": "none",
+                      "decimalPlaces": {
+                        "places": 2,
+                        "type": "exact"
+                      },
+                      "hideGroupSeparator": false,
+                      "type": "number-plain"
+                    },
+                    "headerAlignment": "right",
+                    "displayName": "Porcentaje válido",
+                    "formatTemplate": "{{ @formatted }}%"
+                  },
+                  {
+                    "fieldName": "quarantine_pct",
+                    "format": {
+                      "abbreviation": "none",
+                      "decimalPlaces": {
+                        "places": 2,
+                        "type": "exact"
+                      },
+                      "hideGroupSeparator": false,
+                      "type": "number-plain"
+                    },
+                    "headerAlignment": "right",
+                    "columnWidth": 209,
+                    "displayName": "Porcentaje en cuarentena",
+                    "formatTemplate": "{{ @formatted }}%"
+                  }
+                ],
+                "rowOrder": [
+                  {
+                    "by": "column",
+                    "field": {
+                      "index": 0
+                    }
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 12,
+            "height": 4
+          }
+        },
+        {
+          "widget": {
+            "name": "filtro_periodo_origen",
+            "queries": [
+              {
+                "name": "dashboards/01f1ee9dc0d118a68d1b7a933f407728/datasets/01f1ee9e247815a9bc3972160b454e62_source_period",
+                "query": {
+                  "datasetName": "d07bc1ef",
+                  "fields": [
+                    {
+                      "name": "source_period",
+                      "expression": "`source_period`"
+                    },
+                    {
+                      "name": "source_period_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Periodo de origen"
+              },
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "source_period",
+                    "queryName": "dashboards/01f1ee9dc0d118a68d1b7a933f407728/datasets/01f1ee9e247815a9bc3972160b454e62_source_period"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 16,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filtro_tipo_referencia",
+            "queries": [
+              {
+                "name": "dashboards/01f1ee9dc0d118a68d1b7a933f407728/datasets/01f1ee9e247815a9bc3972160b454e62_tipo_referencia",
+                "query": {
+                  "datasetName": "d07bc1ef",
+                  "fields": [
+                    {
+                      "name": "tipo_referencia",
+                      "expression": "`tipo_referencia`"
+                    },
+                    {
+                      "name": "tipo_referencia_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Tipo de referencia"
+              },
+              "widgetType": "filter-single-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "tipo_referencia",
+                    "queryName": "dashboards/01f1ee9dc0d118a68d1b7a933f407728/datasets/01f1ee9e247815a9bc3972160b454e62_tipo_referencia"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 8,
+            "y": 16,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filtro_periodo_capturas",
+            "queries": [
+              {
+                "name": "dashboards/01f1ee9dc0d118a68d1b7a933f407728/datasets/01f1ee9e01bd1d28821b9600f440f2cf_captured_at_utc",
+                "query": {
+                  "datasetName": "67385f86",
+                  "fields": [
+                    {
+                      "name": "captured_at_utc",
+                      "expression": "`captured_at_utc`"
+                    },
+                    {
+                      "name": "captured_at_utc_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": "Periodo de capturas"
+              },
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "captured_at_utc",
+                    "queryName": "dashboards/01f1ee9dc0d118a68d1b7a933f407728/datasets/01f1ee9e01bd1d28821b9600f440f2cf_captured_at_utc"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 16,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "cobertura_correspondencias",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d07bc1ef",
+                  "fields": [
+                    {
+                      "name": "estado_correspondencia",
+                      "expression": "`estado_correspondencia`"
+                    },
+                    {
+                      "name": "source_period",
+                      "expression": "`source_period`"
+                    },
+                    {
+                      "name": "sum(endpoint_count)",
+                      "expression": "SUM(`endpoint_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Cobertura de correspondencias entre Divvy y GBFS",
+                "description": {
+                  "fields": [],
+                  "value": "Las correspondencias candidatas no representan identidades históricas definitivamente confirmadas."
+                }
+              },
+              "version": 3,
+              "mark": {
+                "layout": "stack"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "source_period",
+                  "axis": {
+                    "title": "Periodo de origen"
+                  },
+                  "displayName": "Periodo de origen",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(endpoint_count)",
+                  "axis": {
+                    "title": "Referencias"
+                  },
+                  "format": {
+                    "abbreviation": "none",
+                    "hideGroupSeparator": false,
+                    "type": "number-plain"
+                  },
+                  "displayName": "Referencias",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "estado_correspondencia",
+                  "legend": {
+                    "title": "Estado de correspondencia"
+                  },
+                  "displayName": "Estado de correspondencia",
+                  "scale": {
+                    "mappings": [
+                      {
+                        "color": "#00A99A",
+                        "value": "Correspondencia candidata"
+                      },
+                      {
+                        "color": "#F0A23B",
+                        "value": "Correspondencia ambigua"
+                      },
+                      {
+                        "color": "#E05D68",
+                        "value": "Sin coincidencia"
+                      },
+                      {
+                        "color": "#64748B",
+                        "value": "Sin identificador"
+                      },
+                      {
+                        "color": "#64748B",
+                        "value": "Desconocido"
+                      }
+                    ],
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 18,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "cobertura_relativa",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d07bc1ef",
+                  "fields": [
+                    {
+                      "name": "estado_correspondencia",
+                      "expression": "`estado_correspondencia`"
+                    },
+                    {
+                      "name": "tipo_referencia",
+                      "expression": "`tipo_referencia`"
+                    },
+                    {
+                      "name": "sum(endpoint_count)",
+                      "expression": "SUM(`endpoint_count`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Cobertura relativa por origen y destino",
+                "description": {
+                  "fields": [],
+                  "value": "Proporciones calculadas normalizando los conteos agregados; los porcentajes de la fuente no se suman entre periodos o roles."
+                }
+              },
+              "version": 3,
+              "mark": {
+                "layout": "percent-stack"
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "tipo_referencia",
+                  "axis": {
+                    "title": "Tipo de referencia"
+                  },
+                  "displayName": "Tipo de referencia",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(endpoint_count)",
+                  "axis": {
+                    "title": "Referencias"
+                  },
+                  "format": {
+                    "abbreviation": "none",
+                    "hideGroupSeparator": false,
+                    "type": "number-plain"
+                  },
+                  "displayName": "Referencias",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "estado_correspondencia",
+                  "legend": {
+                    "title": "Estado de correspondencia"
+                  },
+                  "displayName": "Estado de correspondencia",
+                  "scale": {
+                    "mappings": [
+                      {
+                        "color": "#00A99A",
+                        "value": "Correspondencia candidata"
+                      },
+                      {
+                        "color": "#F0A23B",
+                        "value": "Correspondencia ambigua"
+                      },
+                      {
+                        "color": "#E05D68",
+                        "value": "Sin coincidencia"
+                      },
+                      {
+                        "color": "#64748B",
+                        "value": "Sin identificador"
+                      },
+                      {
+                        "color": "#64748B",
+                        "value": "Desconocido"
+                      }
+                    ],
+                    "type": "categorical"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 18,
+            "width": 6,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "tabla_cobertura",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d07bc1ef",
+                  "fields": [
+                    {
+                      "name": "source_period",
+                      "expression": "`source_period`"
+                    },
+                    {
+                      "name": "tipo_referencia",
+                      "expression": "`tipo_referencia`"
+                    },
+                    {
+                      "name": "estado_correspondencia",
+                      "expression": "`estado_correspondencia`"
+                    },
+                    {
+                      "name": "endpoint_count",
+                      "expression": "`endpoint_count`"
+                    },
+                    {
+                      "name": "endpoint_pct",
+                      "expression": "`endpoint_pct`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": "Detalle de cobertura de correspondencias",
+                "description": {
+                  "fields": [],
+                  "value": "Los porcentajes corresponden a cada combinación de periodo y rol; no deben sumarse entre periodos o tipos de referencia."
+                }
+              },
+              "rowsPerPage": 10,
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "source_period",
+                    "headerAlignment": "left",
+                    "displayName": "Periodo de origen"
+                  },
+                  {
+                    "fieldName": "tipo_referencia",
+                    "headerAlignment": "left",
+                    "displayName": "Tipo de referencia"
+                  },
+                  {
+                    "fieldName": "estado_correspondencia",
+                    "headerAlignment": "left",
+                    "displayName": "Estado de correspondencia"
+                  },
+                  {
+                    "fieldName": "endpoint_count",
+                    "format": {
+                      "abbreviation": "none",
+                      "hideGroupSeparator": false,
+                      "type": "number-plain"
+                    },
+                    "headerAlignment": "right",
+                    "displayName": "Referencias"
+                  },
+                  {
+                    "fieldName": "endpoint_pct",
+                    "format": {
+                      "abbreviation": "none",
+                      "decimalPlaces": {
+                        "places": 2,
+                        "type": "exact"
+                      },
+                      "hideGroupSeparator": false,
+                      "type": "number-plain"
+                    },
+                    "headerAlignment": "right",
+                    "displayName": "Porcentaje",
+                    "formatTemplate": "{{ @formatted }}%"
+                  }
+                ]
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 26,
+            "width": 12,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_reportes_24h",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "39911d58",
+                  "fields": [
+                    {
+                      "name": "max(stations_report_over_24h)",
+                      "expression": "MAX(`stations_report_over_24h`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": false,
+                "showTitle": true,
+                "title": "Reportes de más de 24 horas"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(stations_report_over_24h)",
+                  "format": {
+                    "abbreviation": "none",
+                    "hideGroupSeparator": false,
+                    "type": "number-plain"
+                  },
+                  "style": {
+                    "foreground": "#F0A23B"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 34,
+            "width": 6,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_pct_reportes_antiguos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "39911d58",
+                  "fields": [
+                    {
+                      "name": "max(old_reports_pct)",
+                      "expression": "MAX(`old_reports_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": false,
+                "showTitle": true,
+                "title": "Porcentaje de reportes antiguos"
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "max(old_reports_pct)",
+                  "format": {
+                    "abbreviation": "none",
+                    "decimalPlaces": {
+                      "places": 2,
+                      "type": "exact"
+                    },
+                    "hideGroupSeparator": false,
+                    "type": "number-plain"
+                  },
+                  "formatTemplate": "{{ @formatted }}%",
+                  "style": {
+                    "foreground": "#F0A23B"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 34,
+            "width": 6,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "evolucion_antiguedad",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "67385f86",
+                  "fields": [
+                    {
+                      "name": "captured_at_utc",
+                      "expression": "`captured_at_utc`"
+                    },
+                    {
+                      "name": "max(old_reports_pct)",
+                      "expression": "MAX(`old_reports_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "value": "Evolución de la antigüedad de los reportes",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Porcentaje de estaciones con reportes de más de 24 horas en cada captura individual; los porcentajes no se suman entre capturas.",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "colors": [
+                  {
+                    "themeColorType": "visualizationColors",
+                    "position": 3
+                  }
+                ]
+              },
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "captured_at_utc",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "max(old_reports_pct)",
+                  "axis": {
+                    "title": "Reportes antiguos (%)",
+                    "labelAngle": 0
+                  },
+                  "scale": {
+                    "type": "quantitative",
+                    "domain": {
+                      "type": "custom",
+                      "min": 0,
+                      "max": 100
+                    }
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 37,
+            "width": 12,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "distribucion_frescura",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "81ebb85c",
+                  "fields": [
+                    {
+                      "name": "antiguedad_reporte",
+                      "expression": "`antiguedad_reporte`"
+                    },
+                    {
+                      "name": "countdistinct(station_id)",
+                      "expression": "COUNT(DISTINCT `station_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showDescription": true,
+                "showTitle": true,
+                "title": {
+                  "value": "Distribución de la frescura de los datos",
+                  "fields": []
+                },
+                "description": {
+                  "value": "Los reportes antiguos no necesariamente representan fallos físicos de las estaciones; reflejan la antigüedad de la información reportada al momento de la captura.",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "mark": {
+                "colors": [
+                  "#00A99A"
+                ]
+              },
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "countdistinct(station_id)",
+                  "axis": {
+                    "title": "Estaciones"
+                  },
+                  "format": {
+                    "abbreviation": "none",
+                    "hideGroupSeparator": false,
+                    "type": "number-plain"
+                  },
+                  "displayName": "Estaciones",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "antiguedad_reporte",
+                  "axis": {
+                    "title": "Antigüedad del reporte"
+                  },
+                  "displayName": "Antigüedad del reporte",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Hasta 1 minuto",
+                        "De 1 a 5 minutos",
+                        "De 5 a 60 minutos",
+                        "De 1 a 24 horas",
+                        "Más de 24 horas",
+                        "Sin reporte",
+                        "Fecha inválida",
+                        "Reporte futuro",
+                        "Desconocido"
+                      ]
+                    }
+                  }
+                },
+                "color": {
+                  "fieldName": "antiguedad_reporte",
+                  "legend": {
+                    "title": "Antigüedad del reporte"
+                  },
+                  "displayName": "Antigüedad del reporte",
+                  "scale": {
+                    "mappings": [
+                      {
+                        "color": "#00A99A",
+                        "value": "Hasta 1 minuto"
+                      },
+                      {
+                        "color": "#00A99A",
+                        "value": "De 1 a 5 minutos"
+                      },
+                      {
+                        "color": "#00A99A",
+                        "value": "De 5 a 60 minutos"
+                      },
+                      {
+                        "color": "#3678C7",
+                        "value": "De 1 a 24 horas"
+                      },
+                      {
+                        "color": "#F0A23B",
+                        "value": "Más de 24 horas"
+                      },
+                      {
+                        "color": "#64748B",
+                        "value": "Sin reporte"
+                      },
+                      {
+                        "color": "#64748B",
+                        "value": "Fecha inválida"
+                      },
+                      {
+                        "color": "#64748B",
+                        "value": "Reporte futuro"
+                      },
+                      {
+                        "color": "#64748B",
+                        "value": "Desconocido"
+                      }
+                    ],
+                    "type": "categorical"
+                  }
+                },
+                "label": {
+                  "display": {
+                    "type": "all"
+                  },
+                  "show": true
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 42,
+            "width": 12,
+            "height": 8
+          }
+        },
+        {
+          "widget": {
+            "name": "evidencia_tecnica",
+            "spec": {
+              "style": {
+                "fontColor": {
+                  "dark": "#91AABA",
+                  "light": "#5A6B78"
+                }
+              },
+              "verticalAlign": "top",
+              "version": 1,
+              "widgetType": "text",
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "## Controles de ingeniería implementados\n",
+                    "Evidencia documentada del MVP V1 — no constituye monitoreo dinámico:\n",
+                    "- 11 tests de Silver aprobados\n",
+                    "- 22 tests de Gold aprobados\n",
+                    "- 33 tests dbt aprobados en las ejecuciones de validación\n",
+                    "- Validación de esquemas y reconciliación de conteos\n",
+                    "- Ingesta incremental e idempotente por lote y captura\n",
+                    "- Verificación de integridad SHA256 en las ingestas\n",
+                    "- Recuperación ante errores transitorios de almacenamiento\n",
+                    "- Integridad referencial del modelo dimensional\n",
+                    "- Historización SCD Type 2 implementada y con tests aprobados; hasta la validación realizada no se habían observado cambios reales de atributos\n",
+                    "- Orquestación mediante Lakeflow Jobs"
+                  ]
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 50,
+            "width": 12,
+            "height": 5
+          }
+        },
+        {
+          "widget": {
+            "name": "nota_metodologica",
+            "spec": {
+              "style": {
+                "fontColor": {
+                  "dark": "#91AABA",
+                  "light": "#5A6B78"
+                }
+              },
+              "verticalAlign": "center",
+              "version": 1,
+              "widgetType": "text",
+              "encodings": {
+                "text": {
+                  "fields": [],
+                  "lines": [
+                    "*Las métricas de calidad representan las reglas implementadas en el MVP. Los registros válidos no garantizan que la información de origen esté completamente actualizada. Las correspondencias entre Divvy y GBFS son candidatas y no prueban identidad histórica. Los indicadores de frescura se calculan respecto al momento de captura.*\n",
+                    "**Fuentes:** Divvy Trip History y GBFS API. Procesamiento mediante Databricks Lakehouse, Delta Lake, PySpark, dbt y Lakeflow Jobs."
+                  ]
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 55,
+            "width": 12,
+            "height": 2
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#F3F6FA",
+        "dark": "#0C1924"
+      },
+      "widgetBackgroundColor": {
+        "light": "#FFFFFF",
+        "dark": "#152632"
+      },
+      "widgetBorderColor": {
+        "light": "#FFFFFF",
+        "dark": "#29404D"
+      },
+      "selectionColor": {
+        "light": "#008F83",
+        "dark": "#00A99A"
+      },
+      "visualizationColors": [
+        "#00A99A",
+        "#3678C7",
+        "#F0A23B",
+        "#FFFFFF"
+      ],
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED",
+      "widgetCornerRadius": 8,
+      "fontSettings": {
+        "base": {
+          "fontFamily": "Inter",
+          "fontColor": {
+            "dark": "#FFFFFF"
+          }
+        },
+        "widgetTitle": {
+          "fontColor": {
+            "light": "#102D3D",
+            "dark": "#FFFFFF"
+          }
+        },
+        "widgetDescription": {
+          "fontColor": {
+            "dark": "#91AABA"
+          }
+        }
+      },
+      "gridLineColor": {
+        "dark": "#29404D"
+      }
+    },
+    "applyModeEnabled": false
+  }
+}
