@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: bronze
+    database: urban_mobility_dev
+    schema: bronze
+
+    tables:
+      - name: raw_divvy_trips
+        description: Monthly Divvy trip history.
+
+      - name: raw_gbfs_station_information
+        description: GBFS station information snapshots.
+
+      - name: raw_gbfs_station_status
+        description: GBFS operational status snapshots.

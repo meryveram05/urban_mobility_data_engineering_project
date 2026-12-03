@@ -1,0 +1,54 @@
+version: 2
+
+models:
+
+  - name: trips
+    description: Validated Divvy trip history.
+    columns:
+
+      - name: ride_id
+        data_tests:
+          - unique:
+              config:
+                where: "is_valid = true"
+          - not_null:
+              config:
+                where: "is_valid = true"
+
+      - name: is_valid
+        data_tests:
+          - not_null
+
+      - name: batch_id
+        data_tests:
+          - not_null
+
+  - name: station_information
+    description: Validated GBFS station attributes.
+    columns:
+
+      - name: capture_id
+        data_tests:
+          - not_null
+
+      - name: is_valid
+        data_tests:
+          - not_null
+
+  - name: station_status
+    description: Validated GBFS operational snapshots.
+    columns:
+
+      - name: capture_id
+        data_tests:
+          - not_null
+
+      - name: is_valid
+        data_tests:
+          - not_null
+
+      - name: is_installed
+        data_tests:
+          - not_null:
+              config:
+                where: "is_valid = true"

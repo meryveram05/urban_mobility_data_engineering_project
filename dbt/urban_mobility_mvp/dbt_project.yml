@@ -1,0 +1,29 @@
+name: urban_mobility_mvp
+version: '1.0.0'
+config-version: 2
+
+profile: urban_mobility_mvp
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  urban_mobility_mvp:
+    +materialized: table
+    +file_format: delta
+
+    silver:
+      +schema: silver
+
+    gold:
+      +schema: gold
+
+    semantic:
+      +schema: semantic

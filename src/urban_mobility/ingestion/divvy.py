@@ -1,6 +1,7 @@
 """Extraction functions for Divvy Trip History."""
 
 from io import BytesIO
+from pathlib import PurePosixPath
 from zipfile import ZipFile
 
 
@@ -10,9 +11,11 @@ def extract_divvy_csv(
 ) -> bytes:
     """Extract the expected CSV from a Divvy ZIP archive.
 
+    Ignore macOS metadata files.
+
     Raises:
         ValueError: If the archive does not contain
-            exactly one CSV with the expected name.
+            exactly one valid CSV with the expected name.
     """
 
     with ZipFile(BytesIO(zip_bytes)) as archive:
@@ -22,6 +25,12 @@ def extract_divvy_csv(
             for item in archive.infolist()
             if not item.is_dir()
             and item.filename.lower().endswith(".csv")
+            and "__MACOSX" not in PurePosixPath(
+                item.filename
+            ).parts
+            and not PurePosixPath(
+                item.filename
+            ).name.startswith("._")
         ]
 
         if (
